@@ -44,7 +44,8 @@
         "/docs/chat/",
         "Agent chats"
       ],
-      "keywords": "ACP agent chat claude codex gemini copilot opencode kimi pi switch agent assistant conversation prompt tool calls"
+      "keywords": "ACP agent chat claude codex gemini copilot opencode kimi pi switch agent assistant conversation prompt tool calls",
+      "poster": 32
     },
     {
       "id": "review-changes",

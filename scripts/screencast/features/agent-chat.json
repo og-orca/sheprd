@@ -1,210 +1,49 @@
 {
   "id": "agent-chat",
   "feature": "ACP chats",
+  "windows": ["moonframe"],
   "setup": [
-    [
-      "exec",
-      "cd ~/code/forecast && git reset -q --hard && git clean -qfd; sed -i '' 's/^theme = .*/theme = \"Default\"/' ~/.config/herdr/config-gpui.local.toml; sleep 1"
-    ],
-    [
-      "key",
-      "escape"
-    ],
-    [
-      "click",
-      1600,
-      1000
-    ],
-    [
-      "key",
-      "cmd+shift+n"
-    ],
-    [
-      "wait",
-      1.5
-    ],
-    [
-      "type",
-      "cd ~/code/forecast && clear"
-    ],
-    [
-      "key",
-      "return"
-    ],
-    [
-      "wait",
-      1.2
-    ],
-    [
-      "exec",
-      "cd ~/code/forecast && ~/Apps/Sheprd.app/Contents/MacOS/sheprd chat new gemini >/dev/null; sleep 4"
-    ],
-    [
-      "click",
-      1900,
-      600
-    ],
-    [
-      "key",
-      "cmd+w"
-    ],
-    [
-      "wait",
-      1.5
-    ],
-    [
-      "click",
-      700,
-      700
-    ]
+    ["exec", "cd ~/code/forecast && git show HEAD:forecast.py > forecast.py"],
+    ["click", 1400, 680, "quiet"],
+    ["type", "cd ~/code/forecast && export PATH=\"$HOME/Apps/Sheprd.app/Contents/MacOS:$PATH\" && PS1='%1~ % ' && clear"],
+    ["key", "return"],
+    ["wait", 1]
   ],
   "segments": [
-    {
-      "actions": []
-    },
-    {
-      "actions": [
-        [
-          "wait",
-          0.4
-        ],
-        [
-          "click",
-          {
-            "moonframe": [
-              883,
-              92
-            ],
-            "classic": [
-              880,
-              94
-            ]
-          }
-        ],
-        [
-          "wait",
-          2.5
-        ]
-      ]
-    },
-    {
-      "actions": [
-        [
-          "wait",
-          0.3
-        ],
-        [
-          "click",
-          {
-            "moonframe": [
-              1825,
-              1313
-            ],
-            "classic": [
-              1825,
-              1313
-            ]
-          }
-        ],
-        [
-          "wait",
-          2.2
-        ],
-        [
-          "key",
-          "escape"
-        ]
-      ]
-    },
-    {
-      "actions": [
-        [
-          "wait",
-          0.2
-        ],
-        [
-          "click",
-          {
-            "moonframe": [
-              1900,
-              1252
-            ],
-            "classic": [
-              1900,
-              1252
-            ]
-          }
-        ],
-        [
-          "type",
-          "Add a --json flag to the forecast command"
-        ],
-        [
-          "wait",
-          0.5
-        ],
-        [
-          "key",
-          "return"
-        ]
-      ]
-    },
-    {
-      "actions": []
-    },
-    {
-      "actions": []
-    }
+    {"actions": [
+      ["click", 1300, 700, "quiet"],
+      ["type", "ls"],
+      ["key", "return"],
+      ["wait", 0.8],
+      ["hover", 920, 140]
+    ]},
+    {"actions": [
+      ["click", 655, 33],
+      ["wait", 2.5]
+    ]},
+    {"actions": [
+      ["click", 1025, 1314],
+      ["wait", 2],
+      ["click", 910, 1150],
+      ["wait", 2]
+    ]},
+    {"actions": [
+      ["click", 1230, 1250, "quiet"],
+      ["type", "Add a --json flag to the forecast command"],
+      ["wait", 0.5],
+      ["key", "return"]
+    ]},
+    {"actions": [
+      ["click", 655, 635],
+      ["wait", 1]
+    ]},
+    {"actions": [
+      ["hover", 1235, 944]
+    ]}
   ],
   "teardown": [
-    [
-      "key",
-      "escape"
-    ],
-    [
-      "key",
-      "escape"
-    ],
-    [
-      "click",
-      1600,
-      1000
-    ],
-    [
-      "key",
-      "cmd+shift+p"
-    ],
-    [
-      "wait",
-      0.8
-    ],
-    [
-      "type",
-      "close workspace"
-    ],
-    [
-      "wait",
-      0.8
-    ],
-    [
-      "key",
-      "return"
-    ],
-    [
-      "wait",
-      1.2
-    ],
-    [
-      "type",
-      "close"
-    ],
-    [
-      "key",
-      "return"
-    ],
-    [
-      "wait",
-      1.5
-    ]
-  ]
+    ["click", 760, 33],
+    ["wait", 1]
+  ],
+  "click_offset": -0.24
 }

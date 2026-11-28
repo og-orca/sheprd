@@ -1,25 +1,25 @@
 WEBVTT
 
 1
-00:00:01.000 --> 00:00:05.740
+00:00:01.000 --> 00:00:06.240
 Sheprd fait tourner vos agents de code dans de vrais chats, à côté de votre terminal.
 
 2
-00:00:05.748 --> 00:00:10.408
+00:00:06.247 --> 00:00:11.407
 Lancez-en un avec le bouton d'agent, juste à côté du bouton de nouvel onglet.
 
 3
-00:00:10.413 --> 00:00:16.113
+00:00:11.417 --> 00:00:17.697
 Changez d'agent à tout moment : Claude, Codex, Gemini, ou tout autre agent installé.
 
 4
-00:00:16.762 --> 00:00:22.382
+00:00:20.164 --> 00:00:26.284
 Demandez ce qu'il vous faut. L'agent lit votre code, fait la modification et lance les tests.
 
 5
-00:00:22.631 --> 00:00:28.411
+00:00:26.524 --> 00:00:32.964
 Chaque étape est une carte : ce qu'il a lu, les lignes modifiées, et le résultat des tests.
 
 6
-00:00:28.659 --> 00:00:32.439
+00:00:33.131 --> 00:00:37.571
 Et la réponse arrive mise en forme, prête à être relue.
