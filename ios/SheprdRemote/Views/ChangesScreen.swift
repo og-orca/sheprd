@@ -122,6 +122,9 @@ struct ChangesScreen: View {
         .navigationTitle("Changes")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
+        // Check links open over this screen, which the iPad may show in a
+        // sheet that the app's own link browsing cannot open over.
+        .browsesLinks(othersToSystem: true)
         .refreshable { await reload() }
         .task(id: Reading(scope: scope, status: machine?.status)) { await loadFiles() }
         .task(id: ChecksReading(status: machine?.status, number: workspace?.pullRequest?.number,
@@ -139,7 +142,7 @@ struct ChangesScreen: View {
             }
         }
         .onAppear { GitHubDirect.shared.watchSignIn() }
-        .sheet(item: $sending) { check in SendLogSheet(key: key, check: check) }
+        .sheet(item: $sending) { check in SendLogSheet(key: key, check: check).environment(model) }
         #if DEBUG
         .navigationDestination(item: $debugFile) { FileDiffScreen(key: key, scope: scope, file: $0).makesRoomForConnectionToast() }
         .onChange(of: debugFiles) { _, files in

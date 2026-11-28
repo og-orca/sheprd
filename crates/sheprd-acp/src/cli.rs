@@ -56,6 +56,9 @@ pub(crate) enum Parsed {
     Run(Options),
     /// Carry a client connection to a running chat over stdin and stdout.
     Connect(sheprd_chat_protocol::EndpointId),
+    /// Carry many client connections to this host's chats over stdin and
+    /// stdout at once.
+    Multiplex,
     /// Continue the exact chat belonging to this kept core terminal.
     Restore(sheprd_chat_protocol::EndpointId),
     /// Watch an existing CLI transcript without starting or driving an agent.
@@ -69,6 +72,8 @@ pub(crate) enum Parsed {
     Session(crate::session_helpers::Command),
     /// This host's index of agent sessions.
     Traces(crate::traces::Command),
+    /// Serve a thread's transcript file to its agent over MCP on stdio.
+    ThreadMcp(sheprd_chat_protocol::thread::ThreadId),
     Help,
     Version,
 }
@@ -162,6 +167,8 @@ Usage:
   sheprd-acp [OPTIONS] -- COMMAND [ARGS...]
   sheprd-acp connect ID   Attach stdin and stdout to the running chat ID
                          (Sheprd runs this over SSH for remote chats)
+  sheprd-acp multiplex    Carry many chats' connections over stdin and stdout
+                         at once (Sheprd runs this over one SSH channel)
   sheprd-acp agents       List the agents installed here, one per line
   sheprd-acp restore ID   Resume this kept Herdr 2 terminal's exact chat
                          (run at its shell prompt after unexpected loss)
@@ -184,6 +191,8 @@ Usage:
                         changed session (JSON lines with --json) until stopped.
   sheprd-acp traces list [--agent AGENT] [--limit N] [--json]
                         The most recently updated indexed sessions.
+  sheprd-acp traces overlap [--days N] [--agent NAME] [--host ID] [--at UNIX_MS] [--json]
+                        Recent count and daily peaks, or active sessions at an instant.
   sheprd-acp traces activity [--days N] [--json]
                         Sessions and messages per day and agent.
   sheprd-acp traces peers [--json]
@@ -191,6 +200,9 @@ Usage:
   sheprd-acp traces exchange
                         One bounded replication request on stdin and reply on stdout;
                         used by connected Sheprd hosts over authenticated transport.
+  sheprd-acp thread-mcp --thread ID
+                        Serve thread ID's conversation to its agent over MCP
+                        on stdin/stdout, read-only (chats start it themselves).
   sheprd-acp mirror codex|claude FILE [--pane ID] [--endpoint ID]
                         Watch an existing JSONL transcript, read-only; starts
                         no agent and changes no Herdr pane metadata. Prints
@@ -251,7 +263,7 @@ Keys:
   Shift+Tab      Next session mode
   Ctrl+O         Settings: agent (with --choose), model, thinking level,
                  mode (Left/Right change)
-  PgUp/PgDn      Scroll
+  PgUp/PgDn, mouse wheel  Scroll the transcript
   Ctrl+D         Quit when the prompt is empty
 ";
 
@@ -267,6 +279,13 @@ pub(crate) fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Parsed, 
             return match args.next() {
                 Some(extra) => Err(Error::UnknownOption(extra)),
                 None => Ok(Parsed::Agents),
+            };
+        }
+        Some("multiplex") => {
+            args.next();
+            return match args.next() {
+                Some(extra) => Err(Error::UnknownOption(extra)),
+                None => Ok(Parsed::Multiplex),
             };
         }
         Some("connect" | "restore") => {
@@ -297,6 +316,10 @@ pub(crate) fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Parsed, 
         Some("traces") => {
             args.next();
             return traces::parse(args);
+        }
+        Some(crate::thread_mcp::COMMAND) => {
+            args.next();
+            return crate::thread_mcp::parse(args).map(Parsed::ThreadMcp);
         }
         Some("observe") => {
             args.next();

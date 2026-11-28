@@ -9,8 +9,9 @@
 use std::collections::HashMap;
 
 use sheprd_chat_protocol::{
-    Agent, Entry, EntryId, EntryKind,
+    Agent, Entry, EntryId, EntryKind, Guest,
     handoff::{self, Handoff, Scope},
+    thread::file::Trimmed,
 };
 
 /// How the agent starting now takes over the conversation.
@@ -37,6 +38,8 @@ pub(super) struct Thread {
     /// The conversation's first prompt, kept for handoffs once the
     /// transcript drops its oldest entries.
     first_prompt: Option<String>,
+    /// The guest who wrote the first prompt, if the person did not.
+    first_guest: Option<Guest>,
     /// The text sent ahead of the next prompt, for the agent that took over.
     handoff: Option<String>,
     /// The handoff the turn under way carried, until the agent answers: one
@@ -61,12 +64,16 @@ impl Thread {
     /// The thread of a chat started with `agent`, continuing the
     /// conversation `entries` already show, if any.
     pub(super) fn new(agent: Option<Agent>, entries: &[Entry]) -> Self {
-        let first_prompt = entries.iter().find_map(|entry| match &entry.kind {
-            EntryKind::User { text, .. } => Some(text.clone()),
-            _ => None,
-        });
+        let (first_prompt, first_guest) = entries
+            .iter()
+            .find_map(|entry| match &entry.kind {
+                EntryKind::User { text, guest, .. } => Some((Some(text.clone()), guest.clone())),
+                _ => None,
+            })
+            .unwrap_or_default();
         Self {
             first_prompt,
+            first_guest,
             held: agent.into_iter().collect(),
             ..Self::default()
         }
@@ -79,10 +86,11 @@ impl Thread {
     }
 
     /// A prompt carrying `handoff` went to the agent.
-    pub(super) fn prompted(&mut self, shown: &str, handoff: Option<String>) {
+    pub(super) fn prompted(&mut self, shown: &str, guest: Option<&Guest>, handoff: Option<String>) {
         self.in_flight = handoff;
         if self.first_prompt.is_none() {
             self.first_prompt = Some(shown.to_owned());
+            self.first_guest = guest.cloned();
         }
     }
 
@@ -162,6 +170,8 @@ impl Thread {
         agent: Agent,
         loaded: bool,
         entries: &[Entry],
+        tool: bool,
+        trimmed: &[Trimmed],
     ) -> Option<(Joining, Handoff)> {
         self.replaying = false;
         let joining = match self.joining.take()? {
@@ -178,17 +188,34 @@ impl Thread {
             .filter(|held| *held != agent)
             .collect();
         let built = match joining {
-            Joining::Fresh => handoff::build(
+            Joining::Fresh => handoff::build_with(
                 entries,
                 Scope::Full {
                     first_prompt: self.first_prompt.as_deref(),
+                    first_guest: self.first_guest.as_ref(),
                 },
                 &others,
                 handoff::BUDGET,
+                handoff::Reading {
+                    tool,
+                    trimmed: count(trimmed, None),
+                },
             ),
             Joining::Resume { seen } => {
                 let since = entries.partition_point(|entry| entry.id <= seen);
-                handoff::build(&entries[since..], Scope::Since, &others, handoff::BUDGET)
+                // What it saw before it left, it still holds: only what was
+                // trimmed since is gone for it.
+                let reading = handoff::Reading {
+                    tool,
+                    trimmed: count(trimmed, Some(seen)),
+                };
+                handoff::build_with(
+                    &entries[since..],
+                    Scope::Since,
+                    &others,
+                    handoff::BUDGET,
+                    reading,
+                )
             }
         };
         let Some(built) = built else {
@@ -235,3 +262,18 @@ impl Thread {
         self.handoff = Some(text);
     }
 }
+
+/// How many ids `trimmed` holds, only those after `after` when given.
+fn count(trimmed: &[Trimmed], after: Option<EntryId>) -> usize {
+    trimmed
+        .iter()
+        .filter_map(|range| {
+            let from = after.map_or(range.from.0, |after| range.from.0.max(after.0 + 1));
+            (from <= range.to.0).then(|| range.to.0 - from + 1)
+        })
+        .map(|ids| usize::try_from(ids).unwrap_or(usize::MAX))
+        .fold(0, usize::saturating_add)
+}
+
+#[cfg(test)]
+mod tests;

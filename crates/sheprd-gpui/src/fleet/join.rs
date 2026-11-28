@@ -23,7 +23,15 @@ use sheprd_remote_control::control::fleet::{
     View,
     sync::{Admission, Answer, Apply, Ask},
 };
-use std::{collections::BTreeMap, sync::atomic::AtomicBool, time::Instant};
+use std::{
+    collections::BTreeMap,
+    sync::atomic::AtomicBool,
+    time::{Duration, Instant},
+};
+
+/// How long a pairing's fleet step counts as running at most: the claim,
+/// the other computer's Allow, and every retry of [`super::bluetooth::paired`].
+pub(crate) const PAIRING_HOLD: Duration = Duration::from_secs(15 * 60);
 
 /// A fleet this computer may join, and the reached members, by id, it may
 /// join through: never empty.
@@ -111,7 +119,37 @@ impl Fleet {
     /// at once could leave a fleet listing a computer that joined another.
     pub(crate) fn busy(cx: &App) -> bool {
         cx.try_global::<Self>()
-            .is_some_and(|this| !this.acting.is_empty())
+            .is_some_and(|this| !this.acting.is_empty() || this.holding(Instant::now()))
+    }
+
+    fn holding(&self, now: Instant) -> bool {
+        self.pairing
+            .is_some_and(|(_, since)| now.duration_since(since) < PAIRING_HOLD)
+    }
+
+    /// Holds the fleet for the Nearby pairing `attempt`, whose claim
+    /// carries it, so no join, invitation, or other pairing runs beside
+    /// it. False when another fleet change runs.
+    pub(crate) fn hold_for_pairing(cx: &mut App, attempt: u64) -> bool {
+        if !cx.has_global::<Self>() || Self::busy(cx) {
+            return false;
+        }
+        cx.update_global::<Self, _>(|this, _| this.pairing = Some((attempt, Instant::now())));
+        cx.refresh_windows();
+        true
+    }
+
+    /// Ends the hold of the pairing `attempt`, if it still holds it.
+    pub(crate) fn release_pairing(cx: &mut App, attempt: u64) {
+        if !cx.has_global::<Self>() {
+            return;
+        }
+        cx.update_global::<Self, _>(|this, _| {
+            if this.pairing.is_some_and(|(held, _)| held == attempt) {
+                this.pairing = None;
+            }
+        });
+        cx.refresh_windows();
     }
 
     /// Asks every reached machine again, as Settings > Fleet opens, so a
@@ -155,32 +193,88 @@ impl Fleet {
     }
 }
 
+/// What `view` offers when it already lists this computer (`me`) as a live
+/// member, as after a pairing or invitation whose log handover failed.
+pub(super) fn already_admitted(view: &View, me: Option<&str>) -> Option<Offer> {
+    let offer = Offer::of(view)?;
+    let me = me?;
+    view.members
+        .iter()
+        .any(|member| member.id == me)
+        .then_some(offer)
+}
+
 /// Asks `machine` which fleet it is a member of, for this computer in
-/// none.
+/// none. If that fleet already lists this computer as a live member (e.g.
+/// an earlier pairing or invitation admitted it before the log arrived),
+/// pulls the log at once so this computer catches up without re-inviting.
 fn discover(cx: &mut App, id: String, machine: Machine) {
     Fleet::set_link(cx, &id, |link| {
         link.running = true;
         link.last = Some(Instant::now());
     });
-    let task = cx.background_executor().spawn(async move {
-        match strict_target(&machine.target) {
+    let me = Fleet::me(cx);
+    let client = Supervisor::client(cx);
+    let executor = cx.background_executor().clone();
+    let target = machine.target.clone();
+    let task = executor.spawn(async move {
+        match strict_target(&target) {
             Ok(_) => {}
-            Err(Error::Unchecked) => return Ok((Standing::Unchecked, None)),
-            Err(_) => return Ok((Standing::Outside, None)),
+            Err(Error::Unchecked) => return Ok((Standing::Unchecked, None, None)),
+            Err(_) => return Ok((Standing::Outside, None, None)),
         }
-        match remote::status(&machine.target, &AtomicBool::new(false)) {
-            Ok(view) => Ok((Standing::Outside, view.as_ref().and_then(Offer::of))),
-            Err(Error::NoProgram) => Ok((Standing::NoDaemon, None)),
+        match remote::status(&target, &AtomicBool::new(false)) {
+            Ok(view) => {
+                let offer = view.as_ref().and_then(Offer::of);
+                let heal = view
+                    .as_ref()
+                    .and_then(|view| already_admitted(view, me.as_deref()));
+                Ok((Standing::Outside, offer, heal))
+            }
+            Err(Error::NoProgram) => Ok((Standing::NoDaemon, None, None)),
             Err(error) => Err::<_, Error>(error),
         }
     });
     cx.spawn(async move |cx| {
         let outcome = task.await;
+        if let (Ok((_, _, Some(heal))), Some(client)) = (&outcome, client) {
+            let started = cx.update(|cx| {
+                if Fleet::busy(cx) || Fleet::view(cx).is_some() {
+                    return false;
+                }
+                Fleet::set_acting(cx, &id, true);
+                true
+            });
+            if started {
+                let healed = match take_log(&client, &executor, &machine, &heal.fleet).await {
+                    Ok(()) => matches!(
+                        daemon(&client, Ask::Status).await,
+                        Ok(Answer::Status { view: Some(view), .. }) if view.fleet == heal.fleet
+                    ),
+                    Err(error) => {
+                        tracing::debug!(%error, "Could not pull an admitted fleet's log");
+                        false
+                    }
+                };
+                if healed {
+                    cx.update(|cx| {
+                        Fleet::set_acting(cx, &id, false);
+                        Fleet::set_link(cx, &id, |link| link.running = false);
+                        cx.update_global::<Fleet, _>(|this, _| {
+                            this.links.values_mut().for_each(Link::restart);
+                        });
+                        Fleet::refresh(cx);
+                    });
+                    return;
+                }
+                cx.update(|cx| Fleet::set_acting(cx, &id, false));
+            }
+        }
         cx.update(|cx| {
             Fleet::set_link(cx, &id, |link| {
                 link.running = false;
                 match outcome {
-                    Ok((standing, offer)) => {
+                    Ok((standing, offer, _)) => {
                         link.standing = standing;
                         link.offer = offer;
                     }

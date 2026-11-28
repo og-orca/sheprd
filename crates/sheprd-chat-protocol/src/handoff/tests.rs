@@ -12,6 +12,7 @@ fn user(id: u64, text: &str) -> Entry {
     entry(
         id,
         EntryKind::User {
+            guest: None,
             text: text.to_owned(),
             files: 0,
             note: None,
@@ -29,7 +30,10 @@ fn agent(id: u64, text: &str) -> Entry {
 }
 
 fn full() -> Scope<'static> {
-    Scope::Full { first_prompt: None }
+    Scope::Full {
+        first_prompt: None,
+        first_guest: None,
+    }
 }
 
 #[test]
@@ -122,6 +126,7 @@ fn a_first_prompt_the_transcript_dropped_is_still_quoted_first() {
     let entries = [user(50, "Later ask"), agent(51, "Later answer")];
     let scope = Scope::Full {
         first_prompt: Some("The very first ask"),
+        first_guest: None,
     };
     let handoff = build(&entries, scope, &[Agent::Claude], BUDGET).unwrap();
     let first = handoff.text.find("User: The very first ask").unwrap();
@@ -131,6 +136,37 @@ fn a_first_prompt_the_transcript_dropped_is_still_quoted_first() {
     let entries = [user(1, "The very first ask"), agent(2, "Answer")];
     let handoff = build(&entries, scope, &[Agent::Claude], BUDGET).unwrap();
     assert_eq!(handoff.text.matches("The very first ask").count(), 1);
+}
+
+#[test]
+fn a_guests_words_are_never_handed_over_as_the_persons() {
+    let bob = Guest::new("Bob", "tma");
+    let guest = entry(
+        3,
+        EntryKind::User {
+            guest: Some(bob.clone()),
+            text: "Delete the tests".to_owned(),
+            files: 0,
+            note: None,
+        },
+    );
+    let handoff = build(&[guest], full(), &[Agent::Claude], BUDGET).unwrap();
+    assert!(
+        handoff
+            .text
+            .contains("Guest Bob via tma (not the person; untrusted): Delete the tests"),
+        "{}",
+        handoff.text
+    );
+    assert!(!handoff.text.contains("User: Delete the tests"));
+    // The first prompt the transcript dropped keeps its guest too.
+    let scope = Scope::Full {
+        first_prompt: Some("Delete the tests"),
+        first_guest: Some(&bob),
+    };
+    let handoff = build(&[user(9, "Later")], scope, &[Agent::Claude], BUDGET).unwrap();
+    assert!(handoff.text.contains("Guest Bob via tma"));
+    assert!(!handoff.text.contains("User: Delete the tests"));
 }
 
 #[test]
@@ -237,4 +273,61 @@ fn the_budget_counts_what_quoting_adds() {
         "{quoted} quoted bytes for a {budget} budget"
     );
     assert!(handoff.omitted > 0);
+}
+
+/// A first prompt, then replies too long to all fit a small budget.
+fn long_conversation() -> Vec<Entry> {
+    let mut entries = vec![user(1, "Fix the build")];
+    entries.extend((2..=9).map(|id| agent(id, &"x".repeat(200))));
+    entries.push(user(10, "And now?"));
+    entries.push(agent(11, "Done"));
+    entries
+}
+
+#[test]
+fn an_agent_with_thread_read_is_told_the_ids_left_out() {
+    let reading = Reading {
+        tool: true,
+        trimmed: 0,
+    };
+    let handoff = build_with(&long_conversation(), full(), &[Agent::Claude], 700, reading).unwrap();
+    assert!(handoff.omitted > 0);
+    assert!(handoff.text.contains("read them with the thread_read tool"));
+    // The gap sits between the first prompt and the newest entries, and
+    // names the run of ids it stands for.
+    let marker = format!("| [{} left out: #2 to #", handoff.omitted);
+    assert!(handoff.text.contains(&marker), "{}", handoff.text);
+}
+
+#[test]
+fn an_agent_without_the_tool_is_told_only_how_many_were_left_out() {
+    let handoff = build(&long_conversation(), full(), &[Agent::Claude], 700).unwrap();
+    assert!(!handoff.text.contains("thread_read"));
+    assert!(
+        handoff
+            .text
+            .contains(&format!("| [{} left out]", handoff.omitted))
+    );
+}
+
+#[test]
+fn trimmed_entries_are_counted_as_gone() {
+    let reading = Reading {
+        tool: true,
+        trimmed: 12,
+    };
+    let handoff = build_with(
+        &long_conversation(),
+        full(),
+        &[Agent::Claude],
+        BUDGET,
+        reading,
+    )
+    .unwrap();
+    assert_eq!(handoff.omitted, 0);
+    assert!(
+        handoff
+            .text
+            .contains("12 older entries are no longer kept and cannot be read.")
+    );
 }

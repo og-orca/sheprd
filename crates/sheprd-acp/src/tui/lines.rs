@@ -104,11 +104,19 @@ pub(crate) fn entry(entry: &Entry, width: usize) -> Vec<Line<'static>> {
     }
     let mut lines = Vec::new();
     match &entry.kind {
-        EntryKind::User { text, .. } => {
-            let style = Style::default()
-                .fg(Color::Cyan)
-                .add_modifier(Modifier::BOLD);
-            prefixed(&mut lines, "› ", "  ", text, width, style);
+        EntryKind::User { text, guest, .. } => {
+            // The timeline's rail and header say who wrote it; a guest is
+            // named, as the person did not.
+            if let Some(guest) = guest {
+                // The program took only names without control characters.
+                lines.push(Line::styled(
+                    format!("{} · guest", guest.label()),
+                    Style::default().fg(Color::Magenta),
+                ));
+            }
+            for line in wrap(text, width) {
+                lines.push(Line::raw(line));
+            }
         }
         EntryKind::Agent { text } => agent_text(&mut lines, text, width),
         EntryKind::Thought { text } => {
@@ -128,7 +136,7 @@ pub(crate) fn entry(entry: &Entry, width: usize) -> Vec<Line<'static>> {
         // The terminal names a picture; attached clients draw it.
         EntryKind::Image { author, .. } => {
             let (lead, color) = match author {
-                Author::User => ("› ", Color::Cyan),
+                Author::User => ("", Color::Cyan),
                 Author::Agent => ("  ", Color::DarkGray),
             };
             lines.push(Line::styled(
@@ -137,17 +145,16 @@ pub(crate) fn entry(entry: &Entry, width: usize) -> Vec<Line<'static>> {
             ));
         }
         EntryKind::Tool(tool) => tool_lines(&mut lines, tool, width),
+        // The end of the agent's rail in the timeline.
         EntryKind::Turn(summary) => {
-            let text = summary.describe();
-            let rule = width.saturating_sub(text.chars().count() + 4) / 2;
-            lines.push(Line::styled(
-                format!(
-                    "{} {text} {}",
-                    "─".repeat(rule.max(1)),
-                    "─".repeat(rule.max(1))
-                ),
-                Style::default().fg(Color::DarkGray),
-            ));
+            let text = wrap(&summary.describe(), width.saturating_sub(3))
+                .into_iter()
+                .next()
+                .unwrap_or_default();
+            lines.push(Line::from(vec![
+                Span::styled("╰─ ", Style::default().fg(Color::Magenta)),
+                Span::styled(text, Style::default().fg(Color::DarkGray)),
+            ]));
         }
         EntryKind::Handoff(handoff) => prefixed(
             &mut lines,
@@ -177,16 +184,87 @@ pub(crate) fn entry(entry: &Entry, width: usize) -> Vec<Line<'static>> {
     lines
 }
 
+/// The effects Sheprd's chat plays around a message (`:::slam` … `:::`)
+/// or over its pane (`::confetti`), plus persistent agent interaction blocks
+/// (`:::modal`, `:::urgent`, `:::secret`, `:::progress`, etc.) and `::cue`.
+/// A terminal plays none, so their fence lines are left out while their title
+/// and text read as ordinary prose.
+const BUBBLE_EFFECTS: [&str; 4] = ["gentle", "ink", "loud", "slam"];
+const INTERACTION_BLOCKS: [&str; 11] = [
+    "countdown",
+    "diff",
+    "drop",
+    "modal",
+    "oauth",
+    "otp",
+    "progress",
+    "runbook",
+    "secret",
+    "spotlight",
+    "urgent",
+];
+const PANE_EFFECTS: [&str; 10] = [
+    "balloons",
+    "celebration",
+    "confetti",
+    "echo",
+    "fireworks",
+    "lasers",
+    "love",
+    "spotlight",
+    "wizz",
+    "zap",
+];
+
+/// What `line` becomes in a terminal view when it is a chat directive:
+/// `None` keeps the line as ordinary prose, `Some(None)` drops the directive
+/// line, and `Some(Some(title))` shows the title of an interaction block.
+fn directive_fallback(line: &str) -> Option<Option<&str>> {
+    let trimmed = line.trim();
+    if trimmed == ":::" {
+        return Some(None);
+    }
+    if let Some(rest) = trimmed.strip_prefix(":::") {
+        let mut parts = rest.splitn(2, char::is_whitespace);
+        let name = parts.next().unwrap_or("");
+        let title = parts
+            .next()
+            .map(str::trim)
+            .filter(|title| !title.is_empty());
+        if title.is_none() && BUBBLE_EFFECTS.contains(&name) {
+            return Some(None);
+        }
+        if INTERACTION_BLOCKS.contains(&name) {
+            return Some(title);
+        }
+        return None;
+    }
+    if let Some(rest) = trimmed.strip_prefix("::") {
+        if PANE_EFFECTS.contains(&rest) {
+            return Some(None);
+        }
+        if let Some(cue) = rest.strip_prefix("cue").and_then(|s| s.strip_prefix(' '))
+            && !cue.trim().is_empty()
+        {
+            return Some(None);
+        }
+    }
+    None
+}
+
 /// Agent text with fenced code set apart and the rest drawn as prose.
 fn agent_text(lines: &mut Vec<Line<'static>>, text: &str, width: usize) {
     let mut code = false;
     for raw in text.trim_end().split('\n') {
+        if !code && let Some(fallback) = directive_fallback(raw) {
+            if let Some(title) = fallback {
+                prose::prose(lines, title, width);
+            }
+            continue;
+        }
+        // A bar down the left sets code apart; the fences themselves go.
         if raw.trim_start().starts_with("```") {
             code = !code;
-            lines.push(Line::styled(
-                format!("  {}", "─".repeat(width.saturating_sub(2).min(40))),
-                Style::default().fg(Color::DarkGray),
-            ));
             continue;
         }
         if !code {
@@ -194,8 +272,11 @@ fn agent_text(lines: &mut Vec<Line<'static>>, text: &str, width: usize) {
             continue;
         }
         let style = Style::default().fg(Color::Green);
-        for line in wrap(raw, width.saturating_sub(2)) {
-            lines.push(Line::styled(format!("  {line}"), style));
+        for line in wrap(raw, width.saturating_sub(4)) {
+            lines.push(Line::from(vec![
+                Span::styled("  ┃ ", Style::default().fg(Color::DarkGray)),
+                Span::styled(line, style),
+            ]));
         }
     }
 }
@@ -257,13 +338,13 @@ fn tool_lines(lines: &mut Vec<Line<'static>>, tool: &Tool, width: usize) {
                 let all = wrap(text.trim_end(), width.saturating_sub(4));
                 let hidden = all.len().saturating_sub(TOOL_LINES);
                 for line in all.into_iter().take(TOOL_LINES) {
-                    lines.push(Line::styled(format!("  │ {line}"), dim));
+                    lines.push(Line::styled(format!("  ┊ {line}"), dim));
                 }
                 if hidden > 0 {
-                    lines.push(Line::styled(format!("  │ … {hidden} more lines"), dim));
+                    lines.push(Line::styled(format!("  ┊ … {hidden} more lines"), dim));
                 }
             }
-            ToolContent::Image { .. } => lines.push(Line::styled("  │ [image]", dim)),
+            ToolContent::Image { .. } => lines.push(Line::styled("  ┊ [image]", dim)),
             ToolContent::Terminal { id } => {
                 lines.push(Line::styled(format!("  terminal {id}"), dim));
             }

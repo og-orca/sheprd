@@ -15,6 +15,8 @@ layout = "bubbles"
 render_existing = true
 ```
 
+`[chat] auto_accept = true` opts into auto-accepting permission requests once per session when writable chats attach in this window (default off); later manual toggles win, and read-only observers are skipped.
+
 `render_existing` opts into discovery of running Codex and Claude sessions.
 It is disabled by default. The chat header cycles
 through **Timeline**, **Bubbles**, **Terminal**, **Document**, **Cards**,
@@ -228,6 +230,25 @@ change. It is off by default.
   are.
 
 ## Chats after a reboot
+
+On a tmux-enabled build, opening a saved driving pane after its host reboots
+restarts the chat helper under the original terminal ID and endpoint. The
+helper asks the provider to load the exact recorded conversation. Native
+Codex and Claude read history from their session logs. ACP adapters can replay
+history through `session/load`. A provider that cannot load the saved session
+reports the failure. Closing a chat clears its continuation record. If the tmux-enabled remote service starts before the desktop, it resumes the recorded chats so paired clients can reconnect. Other shells wait for an owning desktop view.
+
+For managed chats, Sheprd also keeps a private conversation checkpoint in
+`conversations` beside the restore directory. When a provider successfully
+loads the exact session but returns no conversation, Sheprd can display its
+own saved entries. It also restores the chat’s pull-request references.
+Permissions and queued commands are live state and require a new request.
+Checkpoints keep the same bounded history as the chat view. The host retains
+up to 64 recent session checkpoints.
+
+On herdr-core, its kept terminal and the recovery document identify the
+conversation. When Sheprd reconnects to that core, it resumes the chat and
+maps the replacement terminal to its saved pane.
 
 When Herdr restores its panes after a reboot or a server restart, a pane that
 ran a chat comes back as a shell in the chat's folder: Herdr keeps neither the
@@ -506,6 +527,14 @@ this, and how, is in the [`sheprd-acp` README](../crates/sheprd-acp/README.md#be
 
 ## Messages and controls
 
+In the desktop conversation, a user message with at least 12 lines or 2,048
+characters shows a first-line preview and a **Message.txt** button. Click the
+button to open the full text in your default text editor. Tab or Shift-Tab
+reaches the file buttons. Enter or Space opens a file, and Escape returns to
+the chat input. This applies to
+existing conversations too. In the desktop composer, a new paste of at least
+800 characters or more than 10 lines becomes a separate text attachment.
+
 Write normal Markdown and TeX in user and agent messages. Rich chat supports
 headings, lists, links, aligned tables with horizontal scrolling, Mermaid,
 attached images, and explicitly loaded remote pictures. Conversation prose uses
@@ -585,6 +614,21 @@ computer's and every connected SSH host's that has the program, keeps the
 latest edit, and offers it to the others, so an edit made anywhere reaches all
 of them. A host without the program is skipped.
 
+During a turn, Enter or Send queues the message for the next turn. Queued
+messages appear above the composer in send order. Click × to withdraw one.
+
+When the agent supports steering, each queued row has a curved arrow. Hover
+over it for **Steer the current turn with this message**. Click it to send
+that message into the running turn. The row shows **Steering** until the
+agent takes it, then the message appears in the conversation. If the turn
+ends first, the message goes as a follow-up.
+
+On other agents, **Send now** stops the running turn and sends the selected
+message first. With the agent idle, **Send now** starts a turn.
+**Stop** keeps what you typed: queued prompts, and those still marked
+**Steering**, wait marked **Held**, and no later turn sends them on its own.
+Send one now, or withdraw it with ×; a new prompt goes at once meanwhile.
+
 ACP chats retain their native composer, permissions, tools, plans, context
 information and file attachments. Tool and thinking cards start collapsed and
 expand to show retained text and diffs.
@@ -640,7 +684,8 @@ All 214 tests pass.
   did: the chat shakes for a second and, on a phone, buzzes. A turn whose
   last reply holds it sends a time-sensitive push that plays the same buzz,
   whatever the push privacy, so a locked phone buzzes too. The excerpt a
-  push shows leaves every directive line out.
+  push shows leaves every directive line out and reads as plain text,
+  without size marks or Markdown.
 
 Only an agent's replies play effects; a user's message shows its effect
 directives as text, though its size spans still apply. Each effect plays once,
@@ -650,6 +695,10 @@ the system's reduce motion setting on, nothing moves, and invisible ink still
 hides until hovered. The agent learns the syntax from the note Sheprd sends
 with the first prompt on a desktop (`desktop.md` and `remote.md` in
 `crates/sheprd-acp/prompts`) and in the iPhone and iPad app (`phone-app.md`).
+
+On desktop, turn off **Settings > Chat > Message effects** to stop bubble and
+screen effects, including wizz. Invisible ink becomes readable and replay links
+disappear, including in existing messages.
 
 The iPhone and iPad app draws the same sizes and effects
 (`ios/SheprdRemoteCore/Sources/SheprdRemoteCore/Chat/TextSize.swift` and
@@ -674,6 +723,27 @@ differences:
 
 The phone web app draws neither, so `phone.md` does not mention them and only
 `phone-app.md`, which follows it for the iPhone and iPad app, does.
+
+In the iPhone and iPad app and the desktop chat, an agent's answer may also
+link a screen of its own computer, so the person opens a workspace, worktree,
+tab, or agent the agent just made with a tap or a click: `sheprd://workspace/WORKSPACE`,
+`sheprd://changes/WORKSPACE`, `sheprd://chat/PANE` (its terminal when the
+agent has no chat), or `sheprd://term/PANE`, with Herdr's ids
+(`ScreenLink.swift`). A link names no computer: the chat showing it opens it
+on that chat's computer, so one computer's text never reaches another's
+screens. A Herdr 2 pane goes by the id the desktop and `sheprd chat
+list` give it, `core:t7`; the phone matches it to its own `core:TAG-HEX`
+(`ScreenLink.pane(_:isNamed:)`), and the desktop opens its herdr-core tab.
+On an iPad, a link in a chat shown in a window of its own pushes onto that
+window's stack. It only shows a screen, as `sheprd phone open` does, without the
+banner or **Let agents open screens**, since the person tapped it. Every
+other non-web link in agent text stays plain text. `phone-app.md` and
+`desktop.md` tell the agent to write these links; the phone web app and
+`remote.md` places do not open them. On the desktop
+(`chat/screen_link.rs`), a click focuses the pane or workspace in the Herdr
+the window shows the chat from, as an agents-list row does, and a changes
+link goes to its workspace; links in an SSH chat stay inert, as its ids are
+its host's.
 
 The catalog is application-specific, not an A2UI implementation or MCP Apps
 host. Embedded HTML pages use the platform webview; see the

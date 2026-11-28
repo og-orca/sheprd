@@ -112,10 +112,10 @@ Every command accepts:
 | `ui guide --clear` | Dismiss the banner and highlight; the person can also dismiss it |
 | `ui sidebar\|statusbar\|menubar [on\|off\|toggle]` | For this window and session. `menubar` is the in-window menu bar on Linux and Windows; macOS, whose menus are the system's, exits 8 |
 | `ui font-size +\|-\|reset\|POINTS` | The terminal font size for this session |
-| `ui traces [--host ID\|--tag TAG\|--all]` | Without options, read prepared replication status, the current `filter`, and indexed `hosts` with stable IDs and device tags. `peers` report `waiting`, `syncing`, `ready`, or `failed` (with `error`). With a filter, open Traces for that host or existing device label, or clear the source filter. Unknown hosts/tags exit 5; usual `--json` and `--window` targeting applies. Cached hosts remain filterable offline. |
+| `ui traces [--host ID\|--tag TAG\|--all]` | Without options, read prepared replication status, the current `filter`, and indexed `hosts` with stable IDs and device tags. `peers` report `waiting`, `syncing`, `ready`, or `failed` (with `error`). With a filter, open Traces for that host or existing device label, or clear the source filter. Unknown hosts/tags exit 5; usual `--json` and `--window` targeting applies. Cached hosts remain filterable offline. For recent concurrency, daily peaks, and participants, use the companion’s [traces overlap command](traces.md#host-command-line). |
 | `ui agent-group [NAME\|all]` | List the agents panel's coordinator groups, marking the one shown, or show one group's sessions with its coordinator first, or `all` of them, for this window and session. Exits 5 for a group no coordinator names and 8 unless `[sidebar] coordinator_suffix` is set and the agents panel is shown |
 | `ui panel workspaces\|overview\|pull-requests\|issues\|tasks\|security\|automations\|ports\|usage\|traces` | Show an activity bar section: Workspaces with the sidebar expanded, Overview of what needs you on every host, the focused workspace's pull requests or issues across the window, Beads tasks across the window's projects, the vulnerability reports and Dependabot alerts of your repositories, every host's automation scripts and runs, every port this computer's user listens on, every host's plan usage, or local and replicated agent session history and connected-host sync status in [Traces](traces.md) |
-| `run COMMAND` | Any app command by its `[keybindings]` name, as the palette runs it |
+| `run COMMAND` | Any app command by its `[keybindings]` name, as the palette runs it. `run new_tmux_terminal` (tmux-enabled builds) and `run new_core_terminal` open a terminal on that backend regardless of the default |
 | `commands` | The names `run` accepts (no app needed) |
 | `open DIR` | Open a folder as **Open Project** in the palette does, starting the app if needed (below) |
 
@@ -248,6 +248,7 @@ not take it either.
 | --- | --- |
 | `host [list]`, `host select ID` | The window's hosts, with their tags and, for an SSH or cloud host whose own Sheprd offers a newer release, that release (`update` in `--json`); show another one |
 | `host mute\|unmute [HOST]` | Silence a host's notifications as a whole, or let them through again, by ID or label; absent, your host. Works while it is offline |
+| `host pause\|resume HOST` | Pause a saved SSH or cloud host by ID or label, as its menu's **Pause device** does: it stays listed, greyed, but Sheprd disconnects from it until it is resumed; its own Herdr and terminals keep running. `host list` shows it as `disabled`. Exits 8 for this computer or a WSL distribution |
 | `host tag ID [TAG...]` | Replace the tags that group a host in the sidebar and on paired phones; with no tags, clear them. Each computer's daemon keeps its own tags, so a host away gets the edit once it is back |
 | `host update [HOST]` | Ask in the app to update the Sheprd app running on an SSH or cloud host, by ID or label (default: your workspace's host), as its header's Update pill does; the user confirms there (see [Updating Sheprd on other machines](#updating-sheprd-on-other-machines)). Exits 4 with the reason when it offers no newer release, 5 when no connected host has that name, 6 while a dialog is open, 8 for this computer, which `update` covers |
 | `pr [status]\|checks\|comments\|open` | Your branch's pull request, on the window's selected host. `comments` needs your workspace focused. `status` also says where it sits in a GitHub stack and what merging there would do (`stack` in `--json`: its layers bottom first with a status word each, a `verdict` of `merged`, `ready`, `blocked`, or `unread` when a layer below it was not read, and for `blocked` the lowest layer read in the way and why), and its place in the merge queue (`queue`: `position`, `state`, `eta_seconds`); both are `null` when it is in none |
@@ -498,15 +499,16 @@ sheprd machine key test-1 cmd+s
 | `remote relays token ENDPOINT [--clear]` | Keep this computer's listen token for a private relay, read from standard input (at most 1 KiB, trimmed; 16 to 255 printable characters without spaces), or with `--clear` forget it. The token is never an argument, a terminal on standard input is refused so it is not shown, and it is never printed or logged. ENDPOINT is a relay address such as `relay.example.org`. Works whether or not the relay is in `[remote] relays` and whether remote control is on; a running daemon reconnects with it, and Sheprd offers it again to your other machines. Exits 2 for a bad address or token, or empty standard input |
 | `remote restart` | Restart the daemon from the binary beside the app, as after a rebuild or update; phones reconnect on their own. Exits 6 while the service is already changing |
 | `remote revoke DEVICE` | Ask in the window to revoke a paired device, named by its ID from `remote devices` or its name (a name two devices share is refused); the user confirms there |
+| `remote shares` | Active read-only shared sessions on this computer (share ID, pane, history scope, tool flag, active grants count, and relay; never link secrets). Exits 4 when there are none |
+| `remote share [--pane ID]` | Open the **Share this session** dialog in Sheprd for `ID` (default: the caller's or open chat pane), where the owner previews guest-visible content and confirms creating or stopping a read-only link |
 
 Remote control is turned on in Settings > Remote control, or with
 `config set remote.enabled true`; the app then installs the `sheprd-remote-control`
 daemon as a user service and keeps it in line with the `[remote]` settings.
 While it is off, `remote status` says so and exits 0; `pair`, `devices`,
-`revoke`, and `restart` exit 1. A dialog already open in the window refuses `pair` and
+`shares`, `revoke`, and `restart` exit 1. A dialog already open in the window refuses `pair`, `share`, and
 `revoke` (exit 6). `--json` gives `{"enabled", "running", "status", "error"}`
-for `status`, where `status` is the daemon's own report, and
-`{"devices": [...]}` for `devices`, and `{"relay", "token"}` for
+for `status`, where `status` is the daemon's own report, `{"devices": [...]}` for `devices`, `{"shares": [...]}` for `shares`, and `{"relay", "token"}` for
 `relays token`: the relay as normalized and whether a token is now kept.
 Phones never need a listen token; only computers that listen on a private
 relay do.
@@ -533,8 +535,8 @@ sheprd remote relays token relay.example.org --clear
 
 Agents bring the person to a screen of the Sheprd phone app, or put a note
 in front of them there. A phone is driven only while the app is open on it
-and its person turned on **Let agents open screens** for this computer (that
-computer's page in the app's Settings; off by default). It refuses while its
+and its person left **Let agents open screens** on for this computer (that
+computer's page in the app's Settings; on by default). It refuses while its
 app is locked, and shows which computer's agent opened a screen. Nothing
 pairs, approves, or changes a setting from here. Remote control must be on.
 
@@ -550,8 +552,11 @@ pairs, approves, or changes a setting from here. Remote control must be on.
 | `phone open settings [PAGE]` | Open Settings or a named page, including nested delivery, desk-hold, and text-shortcuts pages |
 | `phone highlight TARGET` | Open the target's page, scroll to it, and highlight the control |
 | `phone guide TEXT [--highlight TARGET]` | Replace the persistent top banner, optionally highlighting a control; maximum three lines including the source |
-| `phone guide --clear` | Clear this computer's banner and highlight; tapping the banner also dismisses both |
-| `phone show TEXT` | A note on the phone, from this computer's agent (at most 500 characters) |
+| `phone guide --clear` | Clear this computer's banner and highlight; tapping the banner also dismisses both and opens the caller's chat, and its close button only dismisses |
+| `phone show TEXT` | A note on the phone, from this computer's agent (at most 500 characters); tapping it opens the caller's chat |
+| `phone luau DIR [--screen NAME] [--watch]` | Lay a Luau screen's `.luau` files (a folder named as the app's, such as `ios/Luau/pull-requests`) over the ones the app bundles; it reloads keeping its state, and the answer lists what loading found: problems (exits 1), warnings, the last logs. `--watch` pushes again on every save until stopped, prints each answer (one JSON object a line with `--json`), and pushes again every 3 seconds a save the phone did not take, as while it is locked. A debug build of the app only; a TestFlight or App Store build refuses |
+| `phone luau DIR --reset` | Back to the bundled Luau of that screen |
+| `phone snapshot [--out FILE]` | A JPEG of what the app shows, written to FILE or printed as a path; the person sees a note that it was taken. Refused while it shows another computer's chat or terminal, or a tab while another computer is paired. A debug build only |
 
 Every `phone` command takes `--device ID|NAME`; without it, the phone with
 the most recent connection traffic is selected. This is not proof of user
@@ -566,7 +571,11 @@ example, `phone guide "This controls push delivery" --highlight push-relay
 --device ID` opens Notifications and highlights the push-relay switch. Guides
 remain until cleared or dismissed, or the phone backgrounds, locks, or revokes
 that computer's permission. Repeating `guide` updates the existing banner.
-Opening, highlighting, and guiding do not change settings. Keep notes short;
+Run from a Herdr pane, `show`, `guide`, and `highlight` name the caller's pane
+(`HERDR_PANE_ID`), so a tap on the note brings the person back to that agent's
+chat, or its terminal; from outside a pane, or for a pane the phone does not
+list, the tap only dismisses it. Opening, highlighting, and guiding do not
+change settings. Keep notes short;
 long text is clipped to the three-line banner. `ui settings --json` discovers
 the desktop's available Settings pages and row IDs; `ui guide` and `ui highlight`
 use those row IDs. Desktop guidance is scoped to the caller's main window and
@@ -586,6 +595,8 @@ of `locked`, `not_found`, `off`, or `other`.
 sheprd phone open
 sheprd phone open changes
 sheprd phone show "Tests pass; the PR is ready for review"
+sheprd phone luau ios/Luau/pull-requests --watch
+sheprd phone snapshot --out /tmp/phone.jpg
 sheprd phone state --json
 ```
 
@@ -710,6 +721,26 @@ event the new run has kept, so a restart never hides events.
 sheprd events --follow --kind tab_closed
 sheprd wait tab-closed 12 --timeout 600
 sheprd wait window            # also waits for the app to start
+```
+
+### Persistent modals & agent interactions
+
+`modal` triggers persistent in-window modals, always-on-top global HUD alerts (such as YubiKey touch prompts), secret-safe vault injection (`0600` `.env` file or private vault without entering chat history or LLM context), the floating Dynamic Progress Pill, shared human + agent runbooks, drop-zones, focused mini-diffs, spotlights, and semantic audio + Edge Light cues. Every subcommand accepts `--json` and `--window`.
+
+```sh
+sheprd modal [list]
+sheprd modal show|urgent --title TITLE [--scope window|all] [--choices 'A|B'] [--quick-reply] [--cue CUE] [BODY...]
+sheprd modal countdown --title TITLE [--seconds N] [--scope window|all] [BODY...]
+sheprd modal otp [--title TITLE] [BODY...]
+sheprd modal oauth --url URL [--code CODE] [--title TITLE] [BODY...]
+sheprd modal secret --key NAME --dest env-file:PATH|keychain:NAME [--title TITLE] [--reason TEXT] [--save-keychain]
+sheprd modal progress --title TITLE [--percent 0..100] [--step TEXT] [--done]
+sheprd modal runbook --title TITLE 'agent: Step 1 | you: Tap YubiKey'
+sheprd modal drop [--title TITLE] [--accept '.png,.ips'] [--scope all|window]
+sheprd modal diff [--title TITLE] [--file PATH] DIFF...
+sheprd modal spotlight --title TITLE --target TARGET [--step '1/2'] [BODY...]
+sheprd modal cue yubikey|decision|secret|countdown|done
+sheprd modal clear [--id ID | --all]
 ```
 
 ## Updating Sheprd on other machines
@@ -875,7 +906,8 @@ is off, chat panes show their terminal and `chat new` exits 8.
 Set the reading width with `sheprd config set chat.max_width 1200`, or use
 `0` for the full available width. Bounded widths range from 320 to 4000 logical
 pixels; the default is 800. Settings > Chat offers the same width slider and
-**Full-width chat** switch.
+**Full-width chat** switch. Turn off desktop message effects with
+`sheprd config set chat.message_effects false` or **Settings > Chat > Message effects**.
 
 A chat on an SSH host shows in the native chat view like a local one. Sheprd
 runs `sheprd-acp connect ID` on the host over the same SSH connection it uses

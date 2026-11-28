@@ -193,7 +193,7 @@ struct SettingsWindow {
     /// A slider being dragged, or released and saving, that writes only on
     /// release.
     number_preview: Option<inputs::NumberPreview>,
-    /// The host colour being typed as hex, if any.
+    /// The colour being typed as hex, if any.
     hex_edit: Option<sidebar::HexEdit>,
     #[cfg(windows)]
     launch_at_login: launch_at_login::LaunchAtLogin,
@@ -662,6 +662,9 @@ impl SettingsWindow {
         if self.sidebar_queued && self.closing.is_none() && !self.busy() {
             self.save_sidebar_draft(cx);
         }
+        if self.remote.pins_pending && self.closing.is_none() && !self.busy() {
+            self.follow_public_pins(cx);
+        }
         if !self.busy() && !self.theme_dirty() && self.closing.is_some() {
             if self.layout_intent.is_some() {
                 self.save_layout_draft(cx);
@@ -709,6 +712,9 @@ impl SettingsWindow {
             self.finish_number_edit(false, cx);
         }
         if !self.finish_hex_edit(true, cx) {
+            if self.busy() {
+                return;
+            }
             self.finish_hex_edit(false, cx);
         }
         if !self.finish_code_edit(true, cx) {

@@ -10,6 +10,7 @@ use super::*;
 
 mod attachments;
 mod harnesses;
+mod mouse;
 
 fn key(code: KeyCode, modifiers: KeyModifiers) -> KeyEvent {
     KeyEvent {
@@ -49,6 +50,7 @@ fn snapshot(view: &mut View, transcript: Transcript) -> Cursor {
 fn asking() -> Transcript {
     Transcript {
         permissions: vec![Permission {
+            guest: None,
             call_id: None,
             id: PermissionId(3),
             options: ["allow", "deny"]
@@ -154,7 +156,7 @@ fn ctrl_c_clears_then_cancels_then_quits_on_a_second_press() {
     snapshot(&mut view, Transcript::new("Claude"));
     assert_eq!(ctrl(&mut view, 'c'), None);
     assert!(view.flash.is_some());
-    assert_eq!(ctrl(&mut view, 'c'), Some(Out::Quit));
+    assert_eq!(ctrl(&mut view, 'c'), Some(Out::Quit(Quit::CtrlC)));
     typed(&mut view, "x");
     assert_eq!(ctrl(&mut view, 'd'), None, "Ctrl+D quits only when empty");
 }
@@ -278,7 +280,7 @@ fn cached_lines_follow_appends() {
                 .collect()
         })
         .collect();
-    assert_eq!(text[0], "  one two");
+    assert_eq!(text[1], " │   one two", "under the agent's header");
 }
 
 #[test]

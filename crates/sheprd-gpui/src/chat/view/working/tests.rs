@@ -46,6 +46,7 @@ fn nothing_shows_unless_a_turn_runs() {
 #[core::prelude::v1::test]
 fn it_says_what_the_agent_is_doing() {
     let prompt = EntryKind::User {
+        guest: None,
         text: "Fix it".into(),
         files: 0,
         note: None,
@@ -118,6 +119,7 @@ fn tool(kind: ToolKind, title: &str, status: ToolStatus) -> Tool {
 
 fn prompt() -> EntryKind {
     EntryKind::User {
+        guest: None,
         text: "Fix it".into(),
         files: 0,
         note: None,
@@ -295,4 +297,27 @@ fn a_list_that_fits_hides_nothing() {
         .map(|index| step(&format!("step {index}"), ToolStatus::InProgress))
         .collect();
     assert_eq!(Steps::of(&working(entries), 0).hidden, 0);
+}
+
+#[core::prelude::v1::test]
+fn quiet_turn_after_assistant_reply_shows_waiting_instead_of_writing() {
+    let transcript = working(vec![
+        prompt(),
+        EntryKind::Agent {
+            text: "Done.".into(),
+        },
+        EntryKind::Notice {
+            answers: Vec::new(),
+            details: None,
+            level: sheprd_chat_protocol::NoticeLevel::Info,
+            text: "Still waiting.".into(),
+        },
+    ]);
+    let fresh = Working::of_at(&transcript, 10_000 + QUIET_WRITING_MS - 1, Some(10_000)).unwrap();
+    assert_eq!(fresh.phase, Phase::Writing);
+    assert_eq!(fresh.doing, "Writing");
+
+    let quiet = Working::of_at(&transcript, 10_000 + QUIET_WRITING_MS, Some(10_000)).unwrap();
+    assert_eq!(quiet.phase, Phase::Working);
+    assert_eq!(quiet.doing, "Waiting for background work");
 }

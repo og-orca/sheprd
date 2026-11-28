@@ -31,7 +31,10 @@ once its conversation started, and every entry in the thread's transcript
 file beside it (`thread::file`): JSON lines, at most 64 MiB, trimmed from
 the oldest entry after the pinned first prompt, with each trimmed range of
 ids recorded so a read of one answers "trimmed". Segments are capped at 64;
-past that the oldest two fold into one.
+past that the oldest two fold into one. `thread::read` turns the file into what an agent
+reads by id range or search, bounded per call, and `handoff::build_with`
+names the entries a handoff leaves out by id for an agent that can read
+them.
 
 An image is a PNG, JPEG, GIF, or WebP as base64 text of at most
 `MAX_IMAGE_DATA` bytes, either an entry of its own (from the user or the agent)
@@ -53,6 +56,14 @@ The program repeats the current target on each identified turn, including
 when the person switches phones, and tells the agent to use `--device`.
 These notes belong to the new turn, never to a rewritten system prompt or
 an earlier message, so the conversation's cacheable prefix stays intact.
+
+A **guest** prompt (`Command::GuestPrompt`, revision 6) is one an external
+tool relays for someone other than the person, named by `Guest`. It waits
+as a permission request carrying the `GuestPrompt` until the person allows
+or declines it, its `Ack` comes only then, and the connection that sent it
+may send nothing else. Allowed, it reaches the agent with a note saying who
+wrote it and that it is untrusted, and its `user` entry and queue entry
+carry the `guest`. `docs/chat-guests.md` is the contract for such tools.
 
 Sub-agents and background shells the agent started are `Activity` records
 in `activities`, keyed by the tool call that started them: a label (the

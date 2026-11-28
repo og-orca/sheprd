@@ -21,11 +21,16 @@ use std::{
     time::{Duration, Instant},
 };
 
+// Crate-visible so a failure built from a banner can be named outside `ssh`;
+// `ssh` itself is private to the crate.
+pub(crate) mod check;
 mod error;
 mod failure;
+mod git_config;
 mod host_key;
 pub(crate) mod mux;
 mod unverified;
+pub use check::TailscaleCheck;
 pub use error::Error;
 pub use failure::SshFailure;
 pub use host_key::{
@@ -35,7 +40,12 @@ pub use host_key::{
 pub use unverified::{HostKeys, MAX_UNVERIFIED_HOSTS, set_host_keys, set_unverified_hosts};
 pub(crate) mod powershell;
 mod serve;
+#[cfg(all(test, unix))]
+use git_config::config_command;
+pub use git_config::{remote_config_value, remote_origin_url};
 pub use serve::{remote_socket, serve_command};
+mod banner;
+use banner::run as run_reading_banner;
 
 pub(crate) const READY: &[u8] = b"herdr-remote-output-ready:1\n";
 
@@ -108,7 +118,7 @@ exit 127"#,
 
 /// What a remote host offers for a saved SSH device, learned without
 /// installing, upgrading, or starting anything.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HostProbe {
     /// SSH could not run a command without prompting: unknown host key,
     /// password or passphrase authentication, or an unreachable host.
@@ -124,10 +134,13 @@ pub enum HostProbe {
     /// No compatible Herdr 1, but herdr-core (Herdr 2) is installed, which
     /// is a whole setup of its own: the host's terminals run in its core.
     Core,
+    /// The selected tmux backend is installed.
+    Tmux,
 }
 
 /// Every candidate reports its client and server status, one block each, so
 /// the choice between them stays with the same rules the bridge applies.
+#[cfg(all(test, unix))]
 fn probe_command(session: &str) -> String {
     format!("/bin/sh -c {}", quote(&probe_script(session)))
 }
@@ -154,6 +167,21 @@ printf '%s\n' '{PROBE_DONE}'"#,
     )
 }
 
+/// Prefer an installed tmux when the user selected it for new terminals.
+pub(crate) fn selected_probe_script(session: &str, tmux: bool) -> String {
+    let herdr = probe_script(session);
+    if !tmux {
+        return herdr;
+    }
+    format!(
+        r#"if PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin" command -v tmux >/dev/null 2>&1; then
+    printf '%s\n' 'sheprd-probe:tmux' '{PROBE_DONE}'
+    exit 0
+fi
+{herdr}"#
+    )
+}
+
 /// `None` when the script never finished, so partial output is not mistaken
 /// for a host without Herdr.
 pub(crate) fn classify_probe(output: &[u8]) -> Option<HostProbe> {
@@ -168,13 +196,16 @@ fn classify_probe_with(
     // Each block holds one candidate's client status, then its server status.
     let mut blocks: Vec<Vec<serde_json::Value>> = Vec::new();
     let mut core = false;
+    let mut tmux = false;
     for line in lines(output) {
         if line == PROBE_DONE.as_bytes() {
             let Some(statuses) = blocks
                 .iter()
                 .find(|statuses| statuses.iter().any(|s| compatible(s).is_some()))
             else {
-                return Some(if core {
+                return Some(if tmux {
+                    HostProbe::Tmux
+                } else if core {
                     HostProbe::Core
                 } else if blocks.is_empty() {
                     HostProbe::Missing
@@ -191,7 +222,9 @@ fn classify_probe_with(
                 HostProbe::Stopped
             });
         }
-        if line == PROBE_CORE.as_bytes() {
+        if line == b"sheprd-probe:tmux" {
+            tmux = true;
+        } else if line == PROBE_CORE.as_bytes() {
             core = true;
         } else if line == PROBE_CANDIDATE.as_bytes() {
             blocks.push(Vec::new());
@@ -217,17 +250,37 @@ pub fn probe_host(target: &str, session: &str) -> Result<HostProbe> {
 }
 
 /// [`probe_host`] checking host keys as `keys` says, for a host whose choice
-/// is not saved yet.
+/// is not saved yet. A host that stops for a Tailscale check is reported as
+/// [`SshFailure::Tailscale`] within one poll, with the address that answers it.
 pub fn probe_host_with(target: &str, session: &str, keys: HostKeys) -> Result<HostProbe> {
+    probe_terminals(target, session, keys, false)
+}
+
+pub fn probe_terminals(
+    target: &str,
+    session: &str,
+    keys: HostKeys,
+    tmux: bool,
+) -> Result<HostProbe> {
     validate_target(target)?;
     session_socket(Path::new(""), session)?;
-    let mut command = command_with(target, &probe_command(session), keys);
+    let script = selected_probe_script(session, tmux);
+    let mut command = command_with(target, &format!("/bin/sh -c {}", quote(&script)), keys);
     // Stderr is read only to classify an `ssh` failure; its text is dropped.
     command.stderr(Stdio::piped());
     tracing::info!(category = "probe", "probing host");
     let started = Instant::now();
-    let (status, output, stderr) = match run_with_stderr(&mut command, PROBE_TIMEOUT, || false) {
+    let (status, output, stderr) = match run_reading_banner(&mut command, PROBE_TIMEOUT, || false) {
         Ok(result) => result,
+        Err(crate::Error::Ssh(Error::Refused(SshFailure::Tailscale(check)))) => {
+            tracing::warn!(
+                category = "probe",
+                ?check,
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "host waits for a Tailscale check"
+            );
+            return Ok(HostProbe::SshFailed(SshFailure::Tailscale(check)));
+        }
         Err(error) => {
             tracing::warn!(category = "probe", kind = ?error.kind(), elapsed_ms = started.elapsed().as_millis() as u64, "probe did not finish");
             return Err(error);
@@ -271,63 +324,6 @@ fn probe_powershell_host(target: &str, session: &str, keys: HostKeys) -> Result<
     let probe = classify_probe_with(&output, powershell::compatible);
     tracing::info!(category = "probe", %status, ?probe, "PowerShell probe finished");
     probe.ok_or(Error::Closed.into())
-}
-
-/// The `remote.origin.url` of a repository on a saved host, read without a
-/// prompt. `git_dir` is the absolute Git directory the daemon reported for the
-/// workspace. `None` when the repository has no origin remote. Blocks for at
-/// most `timeout`: call it from a background thread.
-pub fn remote_origin_url(
-    target: &str,
-    git_dir: &str,
-    timeout: Duration,
-    cancelled: impl Fn() -> bool,
-) -> Result<Option<String>> {
-    remote_config_value(target, git_dir, "remote.origin.url", timeout, cancelled)
-}
-
-/// Read one Git configuration value on a saved host using bounded,
-/// noninteractive SSH. `dir` is an absolute Git directory or a directory in a
-/// working tree, since a daemon reports a workspace's Git directory only for
-/// some checkouts. Call only from a background thread.
-pub fn remote_config_value(
-    target: &str,
-    dir: &str,
-    key: &str,
-    timeout: Duration,
-    cancelled: impl Fn() -> bool,
-) -> Result<Option<String>> {
-    validate_target(target)?;
-    if !dir.starts_with('/') || dir.chars().any(char::is_control) {
-        return Err(crate::Error::InvalidGitDir);
-    }
-    let (status, output) = run_remote(target, &config_command(dir, key), timeout, cancelled)?;
-    match status.code() {
-        Some(0) => {}
-        // `git config --get` exits 1 when the key is absent.
-        Some(1) => return Ok(None),
-        _ => return Err(crate::Error::RemoteCommand(status)),
-    }
-    let value = String::from_utf8(output).map_err(|_| crate::Error::RemoteOutput)?;
-    let value = value.trim_end_matches(['\r', '\n']);
-    if value.is_empty() {
-        return Ok(None);
-    }
-    if value.len() > 2048 || value.chars().any(char::is_control) {
-        return Err(crate::Error::RemoteOutput);
-    }
-    Ok(Some(value.to_owned()))
-}
-
-fn config_command(dir: &str, key: &str) -> String {
-    // `-C` rather than `--git-dir`: Git finds the repository from either a
-    // Git directory or a working directory, and exits 1 outside one.
-    let script = format!(
-        "exec git -c core.fsmonitor=false -C {} config --get -- {}",
-        quote(dir),
-        quote(key)
-    );
-    format!("/bin/sh -c {}", quote(&script))
 }
 
 /// Where an SSH target connects, as the local SSH configuration resolves it.
@@ -421,67 +417,7 @@ fn run_with_stderr(
     timeout: Duration,
     cancelled: impl Fn() -> bool,
 ) -> Result<(std::process::ExitStatus, Vec<u8>, Vec<u8>)> {
-    #[cfg(unix)]
-    let mut child = ChildGuard(
-        command
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .spawn()?,
-    );
-    #[cfg(unix)]
-    let stdout = child.0.stdout.take().ok_or(Error::Closed)?;
-    #[cfg(unix)]
-    let stderr = match child.0.stderr.take() {
-        Some(stderr) => Some(failure::drain(stderr)?),
-        None => None,
-    };
-    // OpenSSH for Windows' `ssh.exe` stops delivering output into a
-    // synchronous pipe once its stdin has ended, on stderr as on stdout (a
-    // Windows host's PowerShell writes progress there); see
-    // `overlapped_output`. So stderr is always read here, and a caller that
-    // wanted it discarded ignores its tail.
-    #[cfg(windows)]
-    let (mut child, stdout, stderr) = {
-        let (stdout, out) = crate::overlapped_output()?;
-        let (stderr, err) = crate::overlapped_output()?;
-        let child = command.stdin(Stdio::null()).stdout(out).stderr(err).spawn();
-        // The caller's command holds the child's ends until replaced, and an
-        // exited child must read as closed.
-        command.stdout(Stdio::null()).stderr(Stdio::null());
-        (ChildGuard(child?), stdout, Some(failure::drain(stderr)?))
-    };
-    // The pipe reaches EOF once the child exits or the guard kills it.
-    let reader = std::thread::Builder::new()
-        .name("herdr-ssh-command".into())
-        .spawn(move || {
-            let mut output = Vec::new();
-            stdout
-                .take(PROBE_OUTPUT_LIMIT + 1)
-                .read_to_end(&mut output)
-                .map(|_| output)
-        })?;
-    let deadline = Instant::now() + timeout;
-    let status = loop {
-        if let Some(status) = child.0.try_wait()? {
-            break status;
-        }
-        if cancelled() {
-            return Err(Error::Cancelled.into());
-        }
-        if Instant::now() >= deadline {
-            return Err(Error::Timeout.into());
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    };
-    let output = reader.join().map_err(|_| Error::Closed)??;
-    if output.len() as u64 > PROBE_OUTPUT_LIMIT {
-        return Err(Error::OutputLimit.into());
-    }
-    // The pipe closes once the child exits, so this waits only for the drain.
-    let stderr = stderr
-        .and_then(|stderr| stderr.recv_timeout(Duration::from_secs(2)).ok())
-        .unwrap_or_default();
-    Ok((status, output, stderr))
+    run_reading_banner(command, timeout, cancelled)
 }
 
 /// Agent forwarding and connection sharing follow the user's SSH config, as
@@ -627,15 +563,66 @@ pub fn shared_script_command(
     script: &str,
     lane: mux::Lane,
 ) -> Result<(Command, Option<SshChannel>)> {
+    shared_command(target, &format!("/bin/sh -c {}", quote(script)), lane)
+}
+
+/// A noninteractive `ssh` child that runs `script` on the Windows host
+/// `target`, whose login shell is `cmd.exe` or PowerShell, under
+/// `powershell.exe`, encoded so neither shell reinterprets it. PowerShell
+/// writes progress records to stderr as CLIXML, so callers reading output
+/// should discard stderr.
+///
+/// It connects on its own, never over a shared master, this process's or
+/// one the user's `ControlPath` names: Windows OpenSSH starts the script
+/// under the connection's `sshd`, which a closed channel leaves running, so
+/// only ending the connection tells a long-running script that its reader is
+/// gone. So a host that needs an interactively authenticated master cannot
+/// run one. The caller owns the child: its streams and reaping.
+pub fn powershell_command(target: &str, script: &str) -> Result<Command> {
+    validate_target(target)?;
+    let mut command = noninteractive(target, HostKeys::of(target));
+    command.args([
+        "-o",
+        "ControlPath=none",
+        "-o",
+        "ClearAllForwardings=yes",
+        "--",
+        target,
+    ]);
+    command.arg(powershell::encoded_command(script));
+    Ok(command)
+}
+
+/// Whether `target`'s `lane` commands ride a master of the user's own
+/// (their `ControlPath`), so a command [`shared_script_command`] handed out
+/// with no channel still opens no new login.
+#[must_use]
+pub fn rides_own_master(target: &str, lane: mux::Lane) -> bool {
+    mux::rides_user_master(target, lane)
+}
+
+fn shared_command(
+    target: &str,
+    remote_command: &str,
+    lane: mux::Lane,
+) -> Result<(Command, Option<SshChannel>)> {
     validate_target(target)?;
     let (command, channel) = mux::command(
         target,
-        &format!("/bin/sh -c {}", quote(script)),
+        remote_command,
         lane,
         Instant::now() + SHARED_WAIT,
         || false,
     );
     Ok((command, channel.map(SshChannel)))
+}
+
+/// The generation of `target`'s shared connections: it changes when they
+/// are given up for new ones, on a reconnect (whose path may now reach
+/// another machine) or a host key change. A caller keeping a long-lived
+/// stream to the host opens new work on a fresh one once it changes.
+pub fn shared_generation(target: &str) -> u64 {
+    mux::generation(target)
 }
 
 /// How long [`shared_script_command`] waits for a host's shared connection
@@ -746,7 +733,7 @@ pub(crate) fn start_bridge(
     stream.set_read_timeout(Some(POLL))?;
     stream.set_write_timeout(Some(Duration::from_secs(1)))?;
     let stderr = match child.0.stderr.take() {
-        Some(stderr) => failure::drain(stderr)?,
+        Some(stderr) => failure::drain_live(stderr)?,
         None => return Err(Error::Closed.into()),
     };
     match answer(&mut stream, stop) {
@@ -756,6 +743,18 @@ pub(crate) fn start_bridge(
             let (code, failure) = failure::diagnose(&mut child.0, &stderr, stop);
             Ok(Err(Closed { code, failure }))
         }
+        // A Tailscale check holds the bridge before its ready line: `ssh`
+        // printed the banner and waits for a browser, which is why the wait
+        // ran out. The address is reported with the failure, but this path has
+        // no way to put it in front of anyone, so the connection is given up
+        // on rather than held; Add Device is where a check is answered.
+        Err(error @ crate::Error::Ssh(Error::Timeout)) => match failure::waiting(&stderr) {
+            Some(check) => Ok(Err(Closed {
+                code: None,
+                failure: SshFailure::Tailscale(check),
+            })),
+            None => Err(error),
+        },
         result => result.map(|()| Ok((stream, child))),
     }
 }

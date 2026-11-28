@@ -268,6 +268,12 @@ fn project(
     };
     match body {
         Some(Body::Message(parts)) => builder.parts(parts),
+        Some(Body::UserTextFile(file)) => {
+            builder.plain(Region::Body(0), Cell::default(), file.preview.clone());
+            if !file.attachments.is_empty() {
+                builder.plain(Region::Body(1), Cell::default(), file.attachments.clone());
+            }
+        }
         Some(Body::Answers { parts, .. }) => {
             if let EntryKind::Notice { text, .. } = &entry.kind {
                 builder.plain(Region::Label, Cell::default(), notice_label(text));
@@ -421,7 +427,12 @@ impl Builder {
                 Part::Text(lines) => self.lines(region, lines),
                 // Source owned by a preview/card is not visible transcript
                 // text. A range across it must never reveal the hidden payload.
-                Part::Diagram(_, _) | Part::Html { .. } | Part::Widget(_) | Part::Screen(_) => {}
+                Part::Diagram(_, _)
+                | Part::Html { .. }
+                | Part::Widget(_)
+                | Part::Screen(_)
+                | Part::Interaction(_)
+                | Part::Cue(_) => {}
                 Part::Picture { alt } | Part::Remote { alt, .. } => {
                     self.plain(region, Cell::default(), alt.clone())
                 }

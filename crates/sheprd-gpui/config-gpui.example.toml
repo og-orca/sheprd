@@ -96,6 +96,11 @@ show_repository_icons = true
 # it; Herdr's `ui.status_indicators` stays the terminal client's. Working always
 # moves. Also under Settings > Appearance > Indicators.
 # status_icons = "dots"
+
+# The right-hand panel of changed files, always beside the terminals. It lists
+# the focused local checkout's uncommitted files and follows its Git status;
+# toggle it with `sheprd config set show_changes_panel true`.
+# show_changes_panel = false
 # Draw a bar on the leading edge of each working, done, or blocked row, with
 # any set. Also under Settings > Appearance > Indicators.
 # edge_rail = false
@@ -205,16 +210,23 @@ layout = "normal"
 # between tabs), or "compact" (icons only, the chosen tab named). View > Tab
 # Layout lists them all.
 tab_layout = "classic"
-# New tabs run in herdr-core (Herdr 2), whose terminals Sheprd draws and
-# splits into native panes, instead of in Herdr 1. Herdr 1 tabs keep running
-# beside them. Without Herdr 1 installed, terminals are Herdr 2's anyway.
-# herdr-core runs on this computer only, so tabs on other hosts stay Herdr's.
-# Also under Settings > Tabs.
+# Settings > Tabs > Terminal backend accepts "herdr", "herdr-core", or "tmux" in tmux-enabled builds.
+# It applies to new terminals. Each saved pane reattaches to its original server.
+# terminal_backend = "tmux"
+# Older configurations use this switch when terminal_backend is omitted.
 herdr_2_terminals = false
-# Lines of output each Herdr 2 terminal keeps to scroll back through, from
+# Lines of output each Herdr 2 or tmux terminal keeps to scroll back through, from
 # 1000 to 100000. Terminals opened after a change use the new size.
 # Also under Settings > Tabs.
 herdr_2_scrollback = 10000
+
+# Settings > Indicators: the focused agent's perimeter light in Moonframe.
+[edge_light]
+# Follow the agent status, or use a fixed sRGB color such as "#32D5FF".
+color = "auto"
+# Stroke width in logical pixels (1–12) and trail length in percent of the perimeter (5–50).
+width = 5
+trail = 16
 
 [palette]
 # Two short Shift taps open the unified palette in the focused GUI window.
@@ -555,7 +567,12 @@ size = 12
 # "imessage" (blue and gray bubbles with tails, like Apple's Messages), or
 # "opencode" (tinted blocks, finished tools on one line, like OpenCode).
 # The button in a chat's header steps through them.
-# [chat]
+[chat]
+# Play bubble and screen effects in agent replies. Settings > Chat edits this.
+message_effects = true
+# Opt in to auto-accept permission requests when writable chats attach (default off).
+# Applied once per session in this window; later manual toggles win. Read-only chats are skipped.
+# auto_accept = false
 # layout = "timeline"
 # Maximum reading-column width in logical pixels: 320–4000, or 0 for full width.
 # Settings > General offers a width slider and Full-width chat switch.
@@ -877,6 +894,14 @@ size = 12
 # Show sheprd-acp chats as native chat views and offer new chats with the
 # agents installed on the host. Off, chat panes keep their terminal.
 # acp_chats = true
+#
+# Offer machines from cloud providers as devices. Off, no provider is offered
+# and saved cloud devices stay hidden; their terminals keep running. Each
+# provider built in also has its own switch, all on by default: cloud_azure,
+# cloud_boat, cloud_boxd, cloud_coder, cloud_container, cloud_daytona,
+# cloud_opensandbox, cloud_railway, and cloud_sprites. Read when Sheprd starts.
+# cloud_providers = true
+# cloud_daytona = true
 #
 # Open Sheprd in the window Moonframe lays out in Luau, in beta; false opens the
 # classic window (the default). Read when Sheprd starts. On macOS,

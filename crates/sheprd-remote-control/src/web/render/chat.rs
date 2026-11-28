@@ -255,9 +255,13 @@ fn extras(row: &ChatRow, transcript: &Transcript) -> Markup {
             }
             @for queued in &transcript.queued {
                 div class="flex items-center gap-2 card text-sm" {
-                    span class="text-muted" { "Queued" }
+                    span class="text-muted" { (if queued.steered { "Steering" } else if queued.held { "Held" } else { "Queued" }) }
                     span class="flex-1 truncate" { (queued.text) }
-                    button type="button" class="text-accent" data-command={ r#"{"command":"unqueue","id":""# (queued.id.0) r#""}"# } data-pane=(row.pane) { "Remove" }
+                    // A steered prompt is already with the agent.
+                    @if !queued.steered {
+                        button type="button" class="text-accent" data-command={ r#"{"command":"send_now","id":""# (queued.id.0) r#""}"# } data-pane=(row.pane) { "Send now" }
+                        button type="button" class="text-accent" data-command={ r#"{"command":"unqueue","id":""# (queued.id.0) r#""}"# } data-pane=(row.pane) { "Remove" }
+                    }
                 }
             }
             @match &transcript.status {
@@ -289,9 +293,14 @@ fn entry_view(entry: &Entry, focus: bool) -> Markup {
                 div class="prose mt-1" { (markdown(text)) }
             }
         },
-        EntryKind::Image { author, image } => html! {
+        EntryKind::Image {
+            author,
+            image,
+            caption,
+        } => html! {
             img class={ "rounded-xl max-h-80 " @if *author == Author::User { "self-end" } }
-                src={ "data:" (image.kind.mime()) ";base64," (image.data) } alt="Picture";
+                src={ "data:" (image.kind.mime()) ";base64," (image.data) }
+                alt=(caption.as_deref().unwrap_or("Picture"));
         },
         // A sub-agent's own steps stay inside its call.
         EntryKind::Tool(tool) if tool.parent.is_some() => html! {},
@@ -349,8 +358,20 @@ fn sheet(row: &ChatRow, transcript: &Transcript) -> Markup {
         div id="chat-sheet" {
             div class="sheet" role="dialog" aria-label="The agent asks" {
                 div class="w-10 h-1.5 rounded-full bg-line self-center mb-1.5" {}
-                small class="uppercase tracking-wider font-bold text-amber" { (row.agent.as_deref().unwrap_or("The agent")) " asks" }
-                p class="text-[15px] font-semibold" { (permission.title) }
+                @match &permission.guest {
+                    // A guest's prompt shows whole, scrolling within the
+                    // sheet, so the person reads every word they may send.
+                    Some(prompt) => {
+                        small class="uppercase tracking-wider font-bold text-amber" { (prompt.guest.label()) " asks to send" }
+                        div class="text-[15px] whitespace-pre-wrap" data-guest-ask
+                            data-keep-scroll={ "guest-" (permission.id.0) }
+                            style="max-height:45vh;overflow-y:auto;overflow-wrap:anywhere" { (prompt.text) }
+                    }
+                    None => {
+                        small class="uppercase tracking-wider font-bold text-amber" { (row.agent.as_deref().unwrap_or("The agent")) " asks" }
+                        p class="text-[15px] font-semibold" { (permission.title) }
+                    }
+                }
                 @for option in primary(permission) { (answer(row, permission, option.0, option.1)) }
                 @for option in permission.options.iter().filter(|option| matches!(option.kind, PermissionKind::AllowAlways | PermissionKind::RejectAlways)) {
                     button type="button" class="btn-subtle" data-pane=(row.pane) data-command=(answer_json(permission, &option.id)) { (option.name) }

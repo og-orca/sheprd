@@ -83,6 +83,8 @@ Two files in `scripts/screencast/features/`, copied from `themes.*`:
 - `NAME.json`, the steps: `setup` (reset state, open the demo; not recorded),
   `segments` (one `actions` list per transcript section), `teardown`.
 
+Set `"fill": false` when the window already fills the screen.
+
 Actions: `["key", "cmd+shift+p"]`, `["type", "text"]`, `["slowtype", "t", 0.05]`,
 `["click", x, y]` (add `"right"` and/or `"quiet"`), `["hover", x, y]`,
 `["wait", s]`, `["repeat", n, [...]]`, `["exec", "shell in the guest"]`.
@@ -146,6 +148,17 @@ or deploying the site, is the user's call.
   first. A click on the desktop raises Finder; after a dialog or relaunch,
   click in the window before typing.
 - Window > Fill (`ctrl+fn+f`) maximizes; a title bar double-click toggles.
+  Sheprd Agent can leave Control held after it, so every later click opens
+  a context menu and typing sends control characters. Restart Sheprd Agent
+  in the machine to clear it, and set `"fill": false` once the window fills.
+- Click into a terminal pane before typing into it: text typed right after
+  a new tab or split can lose its first characters.
+- A machine without Apple's command line tools shows an install dialog
+  whenever Sheprd runs `git`. Install them once (`softwareupdate -i`, with
+  the `.installondemand.in-progress` file in `/tmp`), and kill any dialog
+  left over as root; it comes forward whenever Sheprd quits.
+- A feature that needs a reboot is two feature files recorded on either side
+  of it (`tmux-sessions.json`, `tmux-reboot.json`), joined afterwards.
 - After the pointer rests on the status bar's CPU meter, the next click on
   the device footer is swallowed unless the pointer leaves the meter about
   3 s before (being fixed separately); move away right after pointing.

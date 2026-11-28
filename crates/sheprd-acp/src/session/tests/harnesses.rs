@@ -52,12 +52,14 @@ const SECOND_PID: u32 = 4242;
 /// [`Flow::Launch`], and returns what the session writes to it.
 pub(super) fn launch(harness: &mut Harness) -> Receiver<Vec<u8>> {
     let (sender, agent) = bounded(64);
-    harness.session.launched(Outbox(sender), SECOND_PID);
+    harness
+        .session
+        .launched(Outbox(sender), SECOND_PID, crate::thread_mcp::Given::Not);
     agent
 }
 
 /// Answers request `id` as the agent started second.
-fn respond_second(harness: &mut Harness, id: i64, result: Value) {
+pub(super) fn respond_second(harness: &mut Harness, id: i64, result: Value) {
     harness.input(Input::Agent(
         HarnessId(1),
         Inbound::Response {

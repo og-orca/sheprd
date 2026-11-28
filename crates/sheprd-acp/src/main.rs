@@ -16,6 +16,7 @@ mod herdr;
 mod history;
 mod known;
 mod mirror;
+mod multiplex;
 mod observe;
 mod pi;
 mod pictures;
@@ -24,10 +25,12 @@ mod project;
 mod pull_requests;
 mod relay;
 mod restore;
+mod resume;
 mod rpc;
 mod session;
 mod session_helpers;
 mod t3;
+mod thread_mcp;
 mod traces;
 mod tui;
 
@@ -62,6 +65,13 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Ok(cli::Parsed::Multiplex) => match multiplex::run() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("sheprd-acp: {error:#}");
+                ExitCode::FAILURE
+            }
+        },
         Ok(cli::Parsed::Restore(id)) => match restore::core::run(id) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
@@ -80,6 +90,13 @@ fn main() -> ExitCode {
             }
         }
         Ok(cli::Parsed::Traces(command)) => match traces::run(command) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("sheprd-acp: {error:#}");
+                ExitCode::FAILURE
+            }
+        },
+        Ok(cli::Parsed::ThreadMcp(id)) => match thread_mcp::run(id) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("sheprd-acp: {error:#}");

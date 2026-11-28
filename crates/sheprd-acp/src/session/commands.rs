@@ -9,6 +9,19 @@ use sheprd_chat_protocol::{
 use crate::project::STOP_METHOD;
 use crate::session::{ConnId, Pending, Session, Update};
 
+/// A prompt ready for the agent, and what the transcript shows of it.
+#[derive(Debug)]
+pub(super) struct Outgoing {
+    pub(super) blocks: Vec<wire::ContentBlock>,
+    pub(super) files: usize,
+    /// Who wrote it, when the person allowed a guest's prompt.
+    pub(super) guest: Option<sheprd_chat_protocol::Guest>,
+    pub(super) handoff: Option<String>,
+    pub(super) images: Vec<sheprd_chat_protocol::Image>,
+    pub(super) sent: Option<String>,
+    pub(super) shown: String,
+}
+
 /// Prompts waiting behind a turn, and their text in bytes: the queue is
 /// copied into every change and snapshot, so it stays well inside a frame.
 const MAX_QUEUED: usize = 32;
@@ -16,12 +29,33 @@ const MAX_QUEUED_TEXT: usize = 1024 * 1024;
 
 impl<R: FnMut(Update)> Session<R> {
     pub(super) fn command(&mut self, conn: ConnId, id: CommandId, command: Command) {
+        // A guest connection is one before anything else, so a resend
+        // answered from `handled` cannot slip past it.
+        if super::guests::relayed(&command).is_some() {
+            self.guests.relays(conn);
+        } else if self.guests.is_guest(conn) {
+            // Not recorded: the refusal is the connection's, not the
+            // command's.
+            return self.send_to(
+                conn,
+                sheprd_chat_protocol::ServerMessage::Ack {
+                    id,
+                    rejected: Some(Rejection::GuestOnly),
+                },
+            );
+        }
         if let Some((_, rejected)) = self.handled.iter().find(|(handled, _)| *handled == id) {
             let rejected = *rejected;
             return self.send_to(
                 conn,
                 sheprd_chat_protocol::ServerMessage::Ack { id, rejected },
             );
+        }
+        match self.guest_command(conn, id, &command) {
+            Some(Some(rejected)) => return self.ack(conn, id, Some(rejected)),
+            // The person decides; the outcome is acknowledged then.
+            Some(None) => return,
+            None => {}
         }
         let rejected = match command {
             Command::Prompt {
@@ -38,6 +72,7 @@ impl<R: FnMut(Update)> Session<R> {
             Command::SetMode { id } => self.set_mode(id),
             Command::SetOption { id, value } => self.set_option(id, &value),
             Command::Unqueue { id } => self.unqueue(id),
+            Command::SendNow { id } => self.send_now(id),
             Command::SetAutoAccept { on } => {
                 self.set_auto_accept(on);
                 Ok(())
@@ -45,6 +80,8 @@ impl<R: FnMut(Update)> Session<R> {
             Command::StopActivity { call_id } => self.stop_activity(&call_id),
             Command::SetAgent { agent } => self.set_agent(agent),
             Command::AddPullRequest { url } => self.add_pull_request(&url),
+            // Taken by `guest_command` above.
+            Command::GuestPrompt { .. } => Err(Rejection::Other),
         }
         .err();
         self.ack(conn, id, rejected);
@@ -80,8 +117,11 @@ impl<R: FnMut(Update)> Session<R> {
             }
             let mut queued = self.transcript.queued.clone();
             queued.push(Queued {
+                guest: origin.as_ref().and_then(|origin| origin.guest.clone()),
                 attachments,
                 id,
+                held: false,
+                steered: false,
                 text,
             });
             if let Some(origin) = origin {
@@ -95,13 +135,26 @@ impl<R: FnMut(Update)> Session<R> {
     }
 
     /// Sends a prompt with its files, read now, and shows it in the
-    /// transcript: the text with a line per file, then the pictures. What
-    /// Sheprd tells the agent besides goes first, and the transcript leaves
-    /// it out.
+    /// transcript.
     fn send_prompt(&mut self, text: &str, attachments: &[Attachment], origin: Option<Origin>) {
-        let Some(session) = self.acp_session.clone() else {
-            return;
-        };
+        if let Some(outgoing) = self.outgoing(text, attachments, origin, true) {
+            self.send_outgoing(outgoing);
+        }
+    }
+
+    /// A prompt as the agent gets it: the text with a line per file shown
+    /// in the transcript, then the pictures. What Sheprd tells the agent
+    /// besides goes first, and the transcript leaves it out. A prompt that
+    /// starts a turn carries the conversation an agent that took over
+    /// hears next; one steered into a running turn does not.
+    pub(super) fn outgoing(
+        &mut self,
+        text: &str,
+        attachments: &[Attachment],
+        origin: Option<Origin>,
+        starts_turn: bool,
+    ) -> Option<Outgoing> {
+        self.acp_session.as_ref()?;
         let prepared: Vec<_> = attachments
             .iter()
             .map(|attachment| crate::files::prepare(attachment, self.accepts))
@@ -117,13 +170,12 @@ impl<R: FnMut(Update)> Session<R> {
         let mut blocks = Vec::with_capacity(prepared.len() + 3);
         self.context
             .running(crate::context::Running::of(&self.transcript));
+        let guest = origin.as_ref().and_then(|origin| origin.guest.clone());
         let note = self.context.before_prompt(origin, text);
         if let Some(note) = &note {
             blocks.push(wire::ContentBlock::Text(wire::TextContent::new(note)));
         }
-        // The agent that took over hears the conversation next, apart from
-        // what the user wrote.
-        let handoff = self.thread.take_handoff();
+        let handoff = starts_turn.then(|| self.thread.take_handoff()).flatten();
         if let Some(handoff) = &handoff {
             blocks.push(wire::ContentBlock::Text(wire::TextContent::new(handoff)));
         }
@@ -134,26 +186,56 @@ impl<R: FnMut(Update)> Session<R> {
             .flatten()
             .collect::<Vec<_>>();
         let sent = (!sent.is_empty()).then(|| sent.join("\n\n"));
-        let prompt = self.projector.prompt(&shown, attachments.len(), sent);
-        self.emit(prompt);
         if !text.trim().is_empty() {
+            let text = match &guest {
+                Some(guest) => self.context.guest_words(guest, text),
+                None => text.to_owned(),
+            };
             blocks.push(wire::ContentBlock::Text(wire::TextContent::new(text)));
         }
+        let mut images = Vec::new();
         for item in prepared {
-            if let Some(image) = item.image {
-                let change = self.projector.image(Author::User, image);
-                self.emit(change);
-            }
+            images.extend(item.image);
             blocks.push(item.block);
         }
+        Some(Outgoing {
+            blocks,
+            files: attachments.len(),
+            guest,
+            handoff,
+            images,
+            sent,
+            shown,
+        })
+    }
+
+    /// Starts a turn with `outgoing`, shown in the transcript.
+    pub(super) fn send_outgoing(&mut self, outgoing: Outgoing) {
+        let Some(session) = self.acp_session.clone() else {
+            if let Some(handoff) = outgoing.handoff {
+                self.thread.restore_handoff(handoff);
+            }
+            return;
+        };
+        let Outgoing {
+            blocks,
+            files,
+            guest,
+            handoff,
+            images,
+            sent,
+            shown,
+        } = outgoing;
+        self.show_prompt(&shown, files, sent, images, guest.clone());
         let request = wire::PromptRequest::new(session, blocks);
         if self.request("session/prompt", &request, Pending::Prompt) {
             // Only a prompt the agent received names the chat and starts
             // the conversation a later agent is handed.
-            self.thread.prompted(&shown, handoff);
+            self.thread.prompted(&shown, guest.as_ref(), handoff);
             self.keep_started(&shown);
             (self.report)(Update::Prompt(shown));
             self.turn = Some(self.next_request);
+            self.watchdog.start(std::time::Instant::now());
             self.emit(Change::Turn {
                 turn: Some(Turn {
                     started_ms: crate::session::now_ms(),
@@ -165,27 +247,75 @@ impl<R: FnMut(Update)> Session<R> {
         }
     }
 
-    /// Sends the oldest queued prompt once the agent is free.
+    /// Shows the prompt in the transcript: its text, then its pictures,
+    /// naming the guest who wrote it, if one did.
+    pub(super) fn show_prompt(
+        &mut self,
+        shown: &str,
+        files: usize,
+        sent: Option<String>,
+        images: Vec<sheprd_chat_protocol::Image>,
+        guest: Option<sheprd_chat_protocol::Guest>,
+    ) {
+        let mut prompt = self.projector.prompt(shown, files, sent);
+        if let Change::Push { entry } = &mut prompt
+            && let sheprd_chat_protocol::EntryKind::User { guest: by, .. } = &mut entry.kind
+        {
+            *by = guest;
+        }
+        self.emit(prompt);
+        for image in images {
+            let change = self.projector.image(Author::User, image, None);
+            self.emit(change);
+        }
+    }
+
+    /// Sends the oldest queued prompt once the agent is free; those held
+    /// when a turn was stopped wait to be sent now.
     pub(super) fn next_queued(&mut self) {
         if self.turn.is_some() || !self.ready || self.carrying() {
             return;
         }
         let mut queued = self.transcript.queued.clone();
-        if queued.is_empty() {
+        let Some(index) = queued.iter().position(|queued| !queued.held) else {
             return;
-        }
-        let next = queued.remove(0);
-        let origin = self.queued_origins.get(&next.id).cloned();
+        };
+        let next = queued.remove(index);
+        let origin = self.queued_origin(&next);
+        // A prompt steered into a turn that ended without it goes as it was
+        // sent: what it told the agent besides is not told again, and its
+        // files as they were then. Taken before the queue changes, which
+        // drops what prompts no longer waiting were prepared with.
+        let sent = self.steering.remove(&next.id);
         self.queue_changed(queued);
-        self.send_prompt(&next.text, &next.attachments, origin);
+        match sent {
+            Some(outgoing) => self.send_outgoing(outgoing),
+            None => self.send_prompt(&next.text, &next.attachments, origin),
+        }
+    }
+
+    /// What a queued prompt was sent with. A guest's stays a guest's even
+    /// once steering it, which keeps no origin, was undone.
+    pub(super) fn queued_origin(&self, queued: &Queued) -> Option<Origin> {
+        self.queued_origins
+            .get(&queued.id)
+            .cloned()
+            .or_else(|| queued.guest.clone().map(Origin::guest))
     }
 
     fn cancel(&mut self) -> Result<(), Rejection> {
-        if self.turn.is_none() && self.transcript.queued.is_empty() {
+        let waiting = self.transcript.queued.iter().any(|queued| !queued.held);
+        if self.turn.is_none() && !waiting {
             return Err(Rejection::NotWorking);
         }
-        self.clear_queue();
+        self.hold_queue();
+        self.stop_turn()
+    }
+
+    /// Ends the running turn, declining what it asked.
+    pub(super) fn stop_turn(&mut self) -> Result<(), Rejection> {
         self.resolve_all();
+        self.watchdog.clear();
         if self.turn.is_some()
             && let Some(session) = self.acp_session.clone()
             && let Err(error) = self
@@ -219,6 +349,9 @@ impl<R: FnMut(Update)> Session<R> {
     }
 
     fn answer(&mut self, permission: PermissionId, option: &str) -> Result<(), Rejection> {
+        if let Some(answered) = self.answer_guest(permission, option) {
+            return answered;
+        }
         let asked = self
             .asked
             .get(&permission)
@@ -332,7 +465,8 @@ impl<R: FnMut(Update)> Session<R> {
     /// Answers `permission` with its allow option while auto-accepting;
     /// one that offers no way to allow it keeps waiting for a person.
     pub(super) fn auto_answer(&mut self, permission: PermissionId) {
-        if !self.transcript.auto_accept {
+        // Only the person lets a guest's words through.
+        if !self.transcript.auto_accept || self.guests.waits(permission) {
             return;
         }
         let option = self
@@ -349,9 +483,10 @@ impl<R: FnMut(Update)> Session<R> {
 
     fn unqueue(&mut self, id: CommandId) -> Result<(), Rejection> {
         let mut queued = self.transcript.queued.clone();
+        // A steered prompt is already with the agent.
         let index = queued
             .iter()
-            .position(|queued| queued.id == id)
+            .position(|queued| queued.id == id && !queued.steered)
             .ok_or(Rejection::UnknownQueued)?;
         queued.remove(index);
         self.queue_changed(queued);

@@ -244,6 +244,13 @@ passes it back with `--thread`, so the restored chat goes on in the same
 thread. A chat that cannot write its thread says so once and keeps nothing
 more.
 
+The chat also gives its agent `sheprd-acp thread-mcp --thread ID`, a
+read-only stdio MCP server over its own thread's file with two tools:
+`thread_read { from, to }` (at most 64 entries or 160 KiB a call; trimmed
+ids answer "trimmed") and `thread_search { query }`. ACP agents get it in
+their sessions, Claude and Codex reached natively on their command lines;
+Pi takes none. A handoff that leaves entries out names their ids for it.
+
 Herdr 2 chats keep the same exact-session information separately under
 `restore/core`, scoped by the core-injected `HC_TERMINAL_ID` and
 `HC_TERMINAL_SOCKET`, not a caller's `HC_SOCKET`. An endpoint lock is acquired
@@ -263,6 +270,30 @@ automatic-recovery work.
 
 It also writes OSC 7501 program status to the terminal, for terminals that read
 it; terminals that do not ignore it.
+
+In a terminal that sets `OSC7577_TOKEN`, a chat of a built-in agent also
+reports how to resume it with the
+[program resume protocol](https://www.superlogical.com/rex/docs/build/program-resume)
+(OSC 7577), so a terminal that restores its panes, as Herdr will, can restart
+the chat itself, with no Sheprd client connected. Each time the agent's session
+opens, the chat sends a report signed with the token. The report holds this
+process, the time, the folder, and the command that continues the session:
+the absolute path of `sheprd-acp`, `--resume SESSION`, `--thread ID`, and
+`--acp` when the chat uses the adapter (by `--acp` or `HERDR_ACP_ADAPTER=1`),
+`--headless` and `--no-attach` when the chat used them, then the agent. A
+switch to another agent clears the report until the new session opens.
+Leaving the chat or a successful agent exit also clears it. A killed chat, or
+one that lost its terminal, keeps its report. Reports do not depend on a Herdr
+pane or on listening for clients: any terminal that sets the token gets them,
+including for a `--no-attach` chat. No report is sent for a custom command
+(`-- COMMAND`), a chat started with extra agent arguments, a chat whose output
+is not a terminal, or one whose program path or folder is not absolute UTF-8
+text without control characters. It is also not sent when the session id
+could not be passed back safely or the report would be longer than 2048 bytes. The token is removed
+from the agent's environment. Otherwise an agent reporting its own resume, as
+Claude Code does from a session start hook, would replace the chat with the
+agent's terminal interface. The restore records above are still written, for
+terminals that do not resume programs.
 
 ## Agents
 
@@ -393,7 +424,8 @@ how long it took and the tokens it used. Settings the agent offers through
 ACP's session config options (model, thinking level, mode, and any others)
 change from **Ctrl+O** here and from the header's buttons in Sheprd; the
 agent's slash commands complete after `/`, and Up and Down step through the
-session's earlier prompts, whichever client sent them.
+session's earlier prompts, whichever client sent them. PgUp/PgDn and the mouse
+wheel scroll back through the transcript without changing the prompt.
 
 ## Choosing the agent
 
@@ -435,7 +467,7 @@ handoff is built by `sheprd_chat_protocol::handoff`.
 ## Behaviour
 
 - Prompts sent while the agent works are queued and sent in order; cancelling
-  ends the turn, declines pending permission requests, and drops the queue.
+  ends the turn, declines pending permission requests, and holds the queue.
 - The agent runs in its own process group and stops with the program.
 - The program advertises no file system, terminal, or elicitation support, so
   agents use their own tools; it answers only permission requests.
@@ -501,6 +533,11 @@ handoff is built by `sheprd_chat_protocol::handoff`.
   socket in `$XDG_STATE_HOME/herdr/acp` (or `~/.local/state/herdr/acp`), on
   Windows the named pipe `\\.\pipe\herdr-acp-<id>`, either one reachable by
   this user alone, so only from a Sheprd on the same machine.
+- Sheprd on another machine reaches these endpoints over SSH as this user:
+  it runs `sheprd-acp multiplex` once per host, whose standard streams carry
+  up to 64 chat connections at once, each bounded to 256 KiB in flight per
+  direction (`sheprd_chat_protocol::mux`). Older Sheprd releases, and Sheprd
+  facing an older `sheprd-acp`, run `sheprd-acp connect ID` once per chat.
 - A chat that is killed rather than quit leaves its Unix socket file behind;
   the next chat to start removes sockets nothing answers on. A pipe goes away
   with its process.

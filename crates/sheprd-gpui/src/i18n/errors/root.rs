@@ -16,6 +16,7 @@ impl Localize for Error {
             Self::AgentContext { operation, .. } => {
                 fl!("error-agent-context", operation = *operation)
             }
+            Self::AgentInteractions(error) => error.to_string(),
             Self::Automations(error) => error.localize(),
             Self::Backdrop(error) => error.localize(),
             Self::Bonjour(error) => fl!("error-bonjour", error = error.to_string()),
@@ -226,6 +227,7 @@ impl Localize for Error {
             Self::WebView(error) => fl!("error-web-view", error = error.to_string()),
             #[cfg(any(target_os = "macos", windows))]
             Self::WindowHandle(error) => fl!("error-window-handle", error = error.to_string()),
+            Self::WindowsHost(error) => error.localize(),
             Self::WorkspaceCheckoutChanged => fl!("error-workspace-checkout-changed"),
             Self::WorkspaceGroupChanged => fl!("error-workspace-group-changed"),
             Self::WorkspaceRepositoryChanged => fl!("error-workspace-repository-changed"),
