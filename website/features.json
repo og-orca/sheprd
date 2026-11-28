@@ -220,7 +220,8 @@
         "/docs/appearance/",
         "Appearance"
       ],
-      "keywords": "theme colors dark light mode color scheme appearance ghostty"
+      "keywords": "theme colors dark light mode color scheme appearance ghostty",
+      "poster": 15.45
     },
     {
       "id": "new-worktree",

@@ -1,160 +1,49 @@
 {
   "id": "themes",
-  "feature": "Hundreds of themes",
+  "feature": "Themes with live preview",
+  "windows": ["moonframe"],
   "setup": [
-    [
-      "exec",
-      "cd ~/code/forecast && git reset -q --hard && git clean -qfd; sed -i '' 's/^theme = .*/theme = \"Default\"/' ~/.config/herdr/config-gpui.local.toml; sleep 1"
-    ],
-    [
-      "key",
-      "escape"
-    ],
-    [
-      "click",
-      1600,
-      700
-    ],
-    [
-      "key",
-      "ctrl+c"
-    ],
-    [
-      "type",
-      "clear; cd /System/Library; ls -G"
-    ],
-    [
-      "key",
-      "return"
-    ],
-    [
-      "wait",
-      1.5
-    ]
+    ["exec", "sed -i '' 's/^theme = .*/theme = \"Default\"/' ~/.config/herdr/config-gpui.local.toml"],
+    ["click", 1400, 680, "quiet"],
+    ["type", "cd ~/code/forecast && clear && python3 forecast.py paris"],
+    ["key", "return"],
+    ["wait", 1]
   ],
   "segments": [
-    {
-      "actions": []
-    },
-    {
-      "actions": [
-        [
-          "wait",
-          0.8
-        ],
-        [
-          "key",
-          "cmd+shift+p"
-        ],
-        [
-          "wait",
-          0.7
-        ],
-        [
-          "slowtype",
-          "themes",
-          0.05
-        ],
-        [
-          "wait",
-          0.5
-        ],
-        [
-          "key",
-          "return"
-        ]
-      ],
-      "shortcut": "ctrl-shift-p"
-    },
-    {
-      "actions": [
-        [
-          "wait",
-          0.2
-        ],
-        [
-          "key",
-          "up"
-        ],
-        [
-          "wait",
-          0.25
-        ],
-        [
-          "key",
-          "up"
-        ],
-        [
-          "wait",
-          0.25
-        ],
-        [
-          "key",
-          "up"
-        ],
-        [
-          "wait",
-          1.3
-        ],
-        [
-          "key",
-          "up"
-        ],
-        [
-          "wait",
-          0.2
-        ],
-        [
-          "key",
-          "up"
-        ],
-        [
-          "wait",
-          0.2
-        ],
-        [
-          "key",
-          "up"
-        ],
-        [
-          "wait",
-          0.8
-        ]
-      ]
-    },
-    {
-      "actions": [
-        [
-          "wait",
-          0.4
-        ],
-        [
-          "slowtype",
-          "github l",
-          0.02
-        ],
-        [
-          "wait",
-          0.9
-        ],
-        [
-          "key",
-          "return"
-        ]
-      ]
-    },
-    {
-      "actions": []
-    }
+    {"actions": [
+      ["wait", 0.6]
+    ]},
+    {"shortcut": "ctrl-shift-p", "actions": [
+      ["click", 1400, 680, "quiet"],
+      ["key", "cmd+shift+p"],
+      ["wait", 0.7],
+      ["slowtype", "themes", 0.08],
+      ["wait", 0.7],
+      ["click", 653, 390],
+      ["wait", 0.7]
+    ]},
+    {"actions": [
+      ["hover", 951, 512],
+      ["wait", 1.1],
+      ["hover", 951, 659],
+      ["wait", 1.1],
+      ["hover", 951, 732],
+      ["wait", 1.1]
+    ]},
+    {"actions": [
+      ["slowtype", "github l", 0.1],
+      ["wait", 1.1],
+      ["key", "return"],
+      ["wait", 1]
+    ]},
+    {"actions": [
+      ["hover", 1600, 820],
+      ["wait", 1.2]
+    ]}
   ],
   "teardown": [
-    [
-      "key",
-      "escape"
-    ],
-    [
-      "exec",
-      "cd ~/code/forecast && git reset -q --hard && git clean -qfd; sed -i '' 's/^theme = .*/theme = \"Default\"/' ~/.config/herdr/config-gpui.local.toml; sleep 1"
-    ]
-  ]
+    ["exec", "sed -i '' 's/^theme = .*/theme = \"Default\"/' ~/.config/herdr/config-gpui.local.toml"],
+    ["wait", 1]
+  ],
+  "click_offset": -0.58
 }
