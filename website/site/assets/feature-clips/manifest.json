@@ -149,6 +149,22 @@
       19.93
     ]
   },
+  "text-shortcuts": {
+    "windows": [
+      "moonframe"
+    ],
+    "langs": [
+      "en",
+      "fr"
+    ],
+    "length": 28.0,
+    "starts": [
+      1.0,
+      7.29,
+      15.02,
+      22.43
+    ]
+  },
   "tour": {
     "windows": [
       "moonframe"

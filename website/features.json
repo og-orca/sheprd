@@ -402,6 +402,52 @@
       ],
       "keywords": "Luau automation daily schedule tests approval limits",
       "poster": 18.5
+    },
+    {
+      "id": "text-shortcuts",
+      "category": "Agents",
+      "kicker": "Text shortcuts",
+      "headline": "Reuse a review prompt in chat.",
+      "dek": "Give repeated instructions a short label and insert them alongside the filename in your draft.",
+      "description": "Save reusable chat instructions in Sheprd and insert a text shortcut into an existing draft.",
+      "chapters": [
+        [
+          0,
+          "Open the shortcut editor"
+        ],
+        [
+          1,
+          "Save the review prompt"
+        ],
+        [
+          2,
+          "Start a draft"
+        ],
+        [
+          3,
+          "Insert the shortcut"
+        ]
+      ],
+      "how": [
+        [
+          "Edit your shortcuts",
+          "Open the shortcuts button beside the chat composer and choose Edit Shortcuts."
+        ],
+        [
+          "Save the instructions",
+          "Click Add, enter a title and the text to reuse, then save."
+        ],
+        [
+          "Add it to a draft",
+          "Type the filename first and pick your shortcut from the composer. The instructions are appended to your message."
+        ]
+      ],
+      "docs": [
+        "/docs/chat/",
+        "Agent chats"
+      ],
+      "keywords": "chat prompt text shortcuts composer weekly review reusable draft",
+      "poster": 21.5
     }
   ],
   "tour": {

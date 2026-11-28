@@ -1,0 +1,52 @@
+{
+  "id": "text-shortcuts",
+  "feature": "Reuse a prompt in chat",
+  "windows": ["moonframe"],
+  "setup": [
+    ["exec", "cd ~/code/forecast && ~/Apps/Sheprd.app/Contents/MacOS/sheprd chat new gemini"],
+    ["wait", 3]
+  ],
+  "segments": [
+    {"actions": [
+      ["wait", 2],
+      ["click", 901, 1314],
+      ["wait", 1]
+    ]},
+    {"actions": [
+      ["click", 948, 1151],
+      ["wait", 0.8],
+      ["click", 2137, 365],
+      ["wait", 0.5],
+      ["type", "Weekly review"],
+      ["click", 1250, 674, "quiet"],
+      ["type", "Review the tests and flag missing cases."],
+      ["wait", 1],
+      ["click", 2107, 744]
+    ]},
+    {"actions": [
+      ["click", 352, 33],
+      ["wait", 0.8],
+      ["click", 1150, 1250, "quiet"],
+      ["type", "forecast.py: "],
+      ["click", 901, 1314]
+    ]},
+    {"actions": [
+      ["wait", 0.8],
+      ["click", 963, 1048],
+      ["wait", 1],
+      ["hover", 1550, 1225]
+    ]}
+  ],
+  "teardown": [
+    ["click", 901, 1314],
+    ["wait", 0.6],
+    ["click", 948, 1151],
+    ["wait", 0.8],
+    ["click", 2125, 556],
+    ["wait", 0.6],
+    ["click", 352, 33],
+    ["wait", 0.6],
+    ["click", 760, 33]
+  ],
+  "click_offset": -0.4
+}
