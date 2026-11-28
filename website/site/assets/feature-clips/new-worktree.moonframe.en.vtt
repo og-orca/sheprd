@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:07.600
+Let’s work on JSON output for the forecast app. Open New worktree from the workspace menu.
+
+2
+00:00:08.085 --> 00:00:14.605
+Enter the name of the branch you want to resume. Here, it’s forecast-json.
+
+3
+00:00:14.765 --> 00:00:21.445
+Choose a shell or an installed agent for the first pane. We’ll open a terminal on this branch.
+
+4
+00:00:21.446 --> 00:00:27.486
+Add a note to the new checkout. Its first line appears under the branch in the sidebar.

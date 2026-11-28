@@ -1,0 +1,47 @@
+{
+  "id": "new-worktree",
+  "feature": "A worktree from an existing branch",
+  "windows": ["moonframe"],
+  "click_offset": -0.85,
+  "setup": [
+    ["exec", "cd ~/code/forecast && { git show-ref --verify --quiet refs/heads/forecast-json || git branch forecast-json HEAD; }"],
+    ["click", 1400, 680, "quiet"],
+    ["type", "cd ~/code/forecast && clear"],
+    ["key", "return"],
+    ["wait", 3]
+  ],
+  "segments": [
+    {"actions": [
+      ["click", 231, 242, "right"],
+      ["wait", 0.7],
+      ["click", 350, 415]
+    ]},
+    {"actions": [
+      ["type", "forecast-json"]
+    ]},
+    {"actions": [
+      ["hover", 1078, 627],
+      ["wait", 1.4],
+      ["click", 1741, 1224]
+    ]},
+    {"actions": [
+      ["click", 285, 362, "right"],
+      ["wait", 0.5],
+      ["click", 411, 854],
+      ["type", "Add JSON output"],
+      ["wait", 0.7],
+      ["click", 1610, 875],
+      ["wait", 2],
+      ["hover", 520, 475],
+      ["wait", 3]
+    ]}
+  ],
+  "teardown": [
+    ["exec", "cd ~/.herdr/worktrees/forecast/forecast-json && ~/Apps/Sheprd.app/Contents/MacOS/sheprd notes clear"],
+    ["click", 285, 362, "right"],
+    ["wait", 0.6],
+    ["click", 505, 1039],
+    ["wait", 0.6],
+    ["click", 1652, 887]
+  ]
+}

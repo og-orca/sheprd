@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:08.080
+Ajoutons une sortie JSON aux prévisions. Dans le menu du projet, choisissez « New worktree ».
+
+2
+00:00:08.085 --> 00:00:14.765
+Saisissez le nom de la branche que vous voulez reprendre. Ici, c’est forecast-json.
+
+3
+00:00:14.765 --> 00:00:21.445
+Choisissez un terminal ou un agent installé pour le premier volet. Ouvrons un terminal sur cette branche.
+
+4
+00:00:21.446 --> 00:00:27.886
+Ajoutez une note au nouveau dossier de travail. Sa première ligne apparaît sous la branche dans la barre latérale.

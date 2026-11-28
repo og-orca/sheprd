@@ -218,6 +218,52 @@
         "Appearance"
       ],
       "keywords": "theme colors dark light mode color scheme appearance ghostty"
+    },
+    {
+      "id": "new-worktree",
+      "category": "Workspaces",
+      "kicker": "Git worktrees",
+      "headline": "Open a branch in its own folder.",
+      "dek": "Resume a branch in a separate checkout and leave a reminder beside it in the workspace list.",
+      "description": "Create a Git worktree from an existing branch, choose its first pane and save a checkout note in Sheprd.",
+      "chapters": [
+        [
+          0,
+          "Open New worktree"
+        ],
+        [
+          1,
+          "Name the branch"
+        ],
+        [
+          2,
+          "Choose the first pane"
+        ],
+        [
+          3,
+          "Add a note"
+        ]
+      ],
+      "how": [
+        [
+          "Open the workspace menu",
+          "Right-click the repository in the sidebar and choose New worktree."
+        ],
+        [
+          "Resume a branch",
+          "Enter the branch name, select Terminal for the first pane and click Create."
+        ],
+        [
+          "Leave a reminder",
+          "Open the new checkout’s menu, choose Note and save your text. Its first line appears below the branch."
+        ]
+      ],
+      "docs": [
+        "/docs/worktrees/",
+        "Worktrees"
+      ],
+      "keywords": "git worktree branch checkout terminal workspace note sidebar",
+      "poster": 27.8
     }
   ],
   "tour": {

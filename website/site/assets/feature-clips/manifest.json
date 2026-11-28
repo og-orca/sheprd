@@ -85,6 +85,22 @@
       20.36
     ]
   },
+  "new-worktree": {
+    "windows": [
+      "moonframe"
+    ],
+    "langs": [
+      "en",
+      "fr"
+    ],
+    "length": 28.5,
+    "starts": [
+      1.0,
+      8.09,
+      14.77,
+      21.45
+    ]
+  },
   "tour": {
     "windows": [
       "moonframe"

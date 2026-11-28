@@ -1,18 +1,18 @@
-# Start a branch in its own folder
+# Start a worktree from a branch
 fr: Ouvrir une branche dans son propre dossier
 
 ## 1
-en: The forecast app needs a new output format. Open New worktree from its workspace menu.
-fr: Il faut un nouveau format de sortie pour les prévisions. Dans le menu du projet, choisissez « New worktree ».
+en: Let’s work on JSON output for the forecast app. Open New worktree from the workspace menu.
+fr: Ajoutons une sortie JSON aux prévisions. Dans le menu du projet, choisissez « New worktree ».
 
 ## 2
-en: Enter a branch name. An existing branch keeps its history. A new branch starts from the checkout you selected.
-fr: Saisissez un nom de branche. Vous pouvez reprendre une branche existante ou en créer une à partir de la branche sélectionnée.
+en: Enter the name of the branch you want to resume. Here, it’s forecast-json.
+fr: Saisissez le nom de la branche que vous voulez reprendre. Ici, c’est forecast-json.
 
 ## 3
-en: Under Opens in, choose a shell or an installed agent for the first pane. Let’s open a terminal.
-fr: Dans « Opens in », choisissez un terminal ou un agent installé pour le premier volet. Ici, prenons le terminal.
+en: Choose a shell or an installed agent for the first pane. We’ll open a terminal on this branch.
+fr: Choisissez un terminal ou un agent installé pour le premier volet. Ouvrons un terminal sur cette branche.
 
 ## 4
-en: Add a note to the new checkout. The first line appears under its branch in the sidebar.
+en: Add a note to the new checkout. Its first line appears under the branch in the sidebar.
 fr: Ajoutez une note au nouveau dossier de travail. Sa première ligne apparaît sous la branche dans la barre latérale.
