@@ -2,218 +2,49 @@
   "id": "review-changes",
   "feature": "Review Changes",
   "setup": [
-    [
-      "exec",
-      "cd ~/code/forecast && git reset -q --hard && git clean -qfd; sed -i '' 's/^theme = .*/theme = \"Default\"/' ~/.config/herdr/config-gpui.local.toml; sleep 1"
-    ],
-    [
-      "exec",
-      "printf '%s\\n' '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"session/prompt\",\"params\":{\"sessionId\":\"s1\"}}' | ~/.local/bin/gemini >/dev/null"
-    ],
-    [
-      "key",
-      "escape"
-    ],
-    [
-      "click",
-      1600,
-      1000
-    ],
-    [
-      "key",
-      "cmd+shift+n"
-    ],
-    [
-      "wait",
-      1.5
-    ],
-    [
-      "type",
-      "cd ~/code/forecast && clear"
-    ],
-    [
-      "key",
-      "return"
-    ],
-    [
-      "wait",
-      1.2
-    ]
+    ["exec", "cd ~/code/forecast && git show HEAD:forecast.py > forecast.py"],
+    ["exec", "printf '%s\\n' '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"session/prompt\",\"params\":{\"sessionId\":\"s1\"}}' | ~/.local/bin/gemini >/dev/null"],
+    ["click", 1400, 680, "quiet"],
+    ["type", "cd ~/code/forecast && clear && git diff --stat -- forecast.py"],
+    ["key", "return"],
+    ["wait", 1]
   ],
   "segments": [
-    {
-      "actions": []
-    },
-    {
-      "actions": [
-        [
-          "wait",
-          0.4
-        ],
-        [
-          "key",
-          "cmd+shift+p"
-        ],
-        [
-          "wait",
-          0.8
-        ],
-        [
-          "slowtype",
-          "review",
-          0.03
-        ],
-        [
-          "wait",
-          0.6
-        ],
-        [
-          "key",
-          "return"
-        ]
-      ]
-    },
-    {
-      "actions": []
-    },
-    {
-      "actions": [
-        [
-          "wait",
-          0.3
-        ],
-        [
-          "click",
-          {
-            "classic": [
-              1219,
-              545
-            ],
-            "moonframe": [
-              1229,
-              538
-            ]
-          }
-        ],
-        [
-          "wait",
-          0.8
-        ],
-        [
-          "type",
-          "Print an error for unknown cities"
-        ],
-        [
-          "wait",
-          0.4
-        ],
-        [
-          "click",
-          {
-            "classic": [
-              2043,
-              358
-            ],
-            "moonframe": [
-              2035,
-              337
-            ]
-          }
-        ]
-      ]
-    },
-    {
-      "actions": [
-        [
-          "wait",
-          0.4
-        ],
-        [
-          "click",
-          {
-            "classic": [
-              1815,
-              225
-            ],
-            "moonframe": [
-              1820,
-              218
-            ]
-          }
-        ]
-      ]
-    }
+    {"actions": []},
+    {"actions": [
+      ["wait", 0.4],
+      ["key", "cmd+shift+p"],
+      ["wait", 0.8],
+      ["slowtype", "review", 0.03],
+      ["wait", 0.6],
+      ["key", "return"]
+    ]},
+    {"actions": [
+      ["click", 1905, 102],
+      ["wait", 0.6],
+      ["hover", 1970, 480]
+    ]},
+    {"actions": [
+      ["click", 1663, 478],
+      ["wait", 0.8],
+      ["type", "Add a test for JSON output."],
+      ["wait", 0.8],
+      ["click", 2036, 277]
+    ]},
+    {"actions": [
+      ["click", 2420, 159],
+      ["wait", 1],
+      ["hover", 1700, 715]
+    ]}
   ],
   "teardown": [
-    [
-      "wait",
-      0.5
-    ],
-    [
-      "click",
-      {
-        "classic": [
-          1815,
-          225
-        ],
-        "moonframe": [
-          1820,
-          218
-        ]
-      }
-    ],
-    [
-      "wait",
-      0.5
-    ],
-    [
-      "key",
-      "escape"
-    ],
-    [
-      "key",
-      "escape"
-    ],
-    [
-      "click",
-      1600,
-      1000
-    ],
-    [
-      "key",
-      "cmd+shift+p"
-    ],
-    [
-      "wait",
-      0.8
-    ],
-    [
-      "type",
-      "close workspace"
-    ],
-    [
-      "wait",
-      0.8
-    ],
-    [
-      "key",
-      "return"
-    ],
-    [
-      "wait",
-      1.2
-    ],
-    [
-      "type",
-      "close"
-    ],
-    [
-      "key",
-      "return"
-    ],
-    [
-      "wait",
-      1.5
-    ]
-  ]
+    ["click", 2420, 159],
+    ["click", 1930, 103],
+    ["wait", 0.6],
+    ["click", 2529, 169],
+    ["wait", 0.5],
+    ["click", 826, 33]
+  ],
+  "windows": ["moonframe"],
+  "click_offset": -0.58
 }

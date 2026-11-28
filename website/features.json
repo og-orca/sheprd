@@ -86,7 +86,8 @@
         "/docs/review/",
         "Review and commit"
       ],
-      "keywords": "diff git code review notes comments uncommitted branch viewed"
+      "keywords": "diff git code review notes comments uncommitted branch viewed",
+      "poster": 13.75
     },
     {
       "id": "command-palette",
