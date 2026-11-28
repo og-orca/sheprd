@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:07.600
+Where does this project get its sample forecast? Save the answer once in repository memory.
+
+2
+00:00:07.603 --> 00:00:12.123
+From the checkout, add a fact naming the sample data file.
+
+3
+00:00:13.088 --> 00:00:20.808
+Switch to another worktree of the same repository and search for forecast. The fact comes back here, too.
+
+4
+00:00:20.813 --> 00:00:26.613
+Use the entry number to read the full note. The next agent can find it the same way.

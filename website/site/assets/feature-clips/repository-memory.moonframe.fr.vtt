@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:06.800
+D’où viennent les données de cet exemple météo ? Enregistrez la réponse dans la mémoire du dépôt.
+
+2
+00:00:07.603 --> 00:00:13.083
+Depuis le dossier du projet, ajoutez une entrée qui indique le nom du fichier de données.
+
+3
+00:00:13.088 --> 00:00:20.488
+Passez à un autre dossier de travail du même dépôt et recherchez le mot « forecast ». Vous y retrouvez la même entrée.
+
+4
+00:00:20.813 --> 00:00:27.733
+Utilisez le numéro de l’entrée pour lire la note entière. Le prochain agent pourra la retrouver de la même manière.

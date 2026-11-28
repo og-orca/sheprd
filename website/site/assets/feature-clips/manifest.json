@@ -117,6 +117,22 @@
       20.42
     ]
   },
+  "repository-memory": {
+    "windows": [
+      "moonframe"
+    ],
+    "langs": [
+      "en",
+      "fr"
+    ],
+    "length": 26.6,
+    "starts": [
+      1.0,
+      7.6,
+      13.09,
+      20.81
+    ]
+  },
   "tour": {
     "windows": [
       "moonframe"

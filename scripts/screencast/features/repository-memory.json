@@ -1,6 +1,7 @@
 {
   "id": "repository-memory",
   "feature": "Repository memory",
+  "windows": ["moonframe"],
   "setup": [
     ["exec", "root=$(mktemp -d /tmp/forecast-memory.XXXXXX) && git clone -q ~/code/forecast \"$root/forecast\" && git -C \"$root/forecast\" worktree add -qb json-output ../forecast-json && printf '%s' \"$root\" > /tmp/screencast-memory-root"],
     ["click", 1300, 700, "quiet"],
@@ -9,23 +10,30 @@
   ],
   "segments": [
     {"actions": [
+      ["click", 1300, 700, "quiet"],
       ["type", "ls"],
       ["key", "return"]
     ]},
     {"actions": [
       ["type", "sheprd memory add 'Sample forecast data lives in days.json.'"],
-      ["key", "return"]
+      ["key", "return"],
+      ["wait", 0.8],
+      ["hover", 850, 206]
     ]},
     {"actions": [
       ["type", "cd ../forecast-json"],
       ["key", "return"],
       ["wait", 0.7],
       ["type", "sheprd memory search forecast"],
-      ["key", "return"]
+      ["key", "return"],
+      ["wait", 0.8],
+      ["hover", 960, 326]
     ]},
     {"actions": [
       ["type", "sheprd memory get 1"],
-      ["key", "return"]
+      ["key", "return"],
+      ["wait", 1.5],
+      ["hover", 690, 445]
     ]}
   ],
   "teardown": [

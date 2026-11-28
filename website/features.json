@@ -310,6 +310,52 @@
       ],
       "keywords": "checkpoint restore undo agent changes snapshot branch files",
       "poster": 20
+    },
+    {
+      "id": "repository-memory",
+      "category": "Agents",
+      "kicker": "Repository memory",
+      "headline": "Keep a project fact across worktrees.",
+      "dek": "Save where the forecast fixture lives, switch checkouts and retrieve the same note by its entry number.",
+      "description": "Save, search and read facts shared by a Git repository’s worktrees in Sheprd.",
+      "chapters": [
+        [
+          0,
+          "Inspect the checkout"
+        ],
+        [
+          1,
+          "Save a fact"
+        ],
+        [
+          2,
+          "Search from another worktree"
+        ],
+        [
+          3,
+          "Read the entry"
+        ]
+      ],
+      "how": [
+        [
+          "Add the fact",
+          "Run sheprd memory add with the text from a checkout of the project."
+        ],
+        [
+          "Search another worktree",
+          "Switch to a worktree of the same repository and run sheprd memory search with a word from the entry."
+        ],
+        [
+          "Read the whole note",
+          "Use the number in the results with sheprd memory get."
+        ]
+      ],
+      "docs": [
+        "/docs/cli/#worktrees-and-agents",
+        "Repository memory commands"
+      ],
+      "keywords": "agents repository memory fact search note worktrees cli",
+      "poster": 25
     }
   ],
   "tour": {
