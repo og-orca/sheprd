@@ -356,6 +356,52 @@
       ],
       "keywords": "agents repository memory fact search note worktrees cli",
       "poster": 25
+    },
+    {
+      "id": "automations",
+      "category": "Automations",
+      "kicker": "Scheduled automations",
+      "headline": "Schedule the forecast tests.",
+      "dek": "Define a daily test run in a Luau file and review its schedule and command in Sheprd.",
+      "description": "Review a scheduled test automation, its limits and the approval tied to this version of the script.",
+      "chapters": [
+        [
+          0,
+          "Run the tests"
+        ],
+        [
+          1,
+          "Read the schedule"
+        ],
+        [
+          2,
+          "Open the plan"
+        ],
+        [
+          3,
+          "Review approval"
+        ]
+      ],
+      "how": [
+        [
+          "Keep the script with the project",
+          "Place the Luau file under .herdr/automations and add the repository with sheprd-automate repo add."
+        ],
+        [
+          "Read the plan",
+          "Select the script in Automations to see its schedule, command and limits."
+        ],
+        [
+          "Review the exact version",
+          "Choose Review and approve to inspect the host, path and content hash. Editing the script requires a new approval."
+        ]
+      ],
+      "docs": [
+        "/docs/automations/",
+        "Automations"
+      ],
+      "keywords": "Luau automation daily schedule tests approval limits",
+      "poster": 18.5
     }
   ],
   "tour": {

@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:06.240
+Ce projet contient quelques tests. Une automatisation peut les lancer chaque matin.
+
+2
+00:00:07.124 --> 00:00:13.484
+Le fichier Luau indique l’heure et la commande de test. Ces deux réglages sont conservés dans le projet.
+
+3
+00:00:13.488 --> 00:00:19.928
+Ouvrez l’automatisation pour lire le plan. Vérifiez l’horaire et la commande avant de donner votre accord.
+
+4
+00:00:19.930 --> 00:00:27.410
+Votre accord vaut pour cette version du script sur cette machine. Si le script change, Sheprd redemande votre accord.

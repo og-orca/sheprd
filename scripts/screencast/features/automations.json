@@ -1,0 +1,43 @@
+{
+  "id": "automations",
+  "feature": "Schedule the forecast tests",
+  "windows": ["moonframe"],
+  "setup": [
+    ["exec", "cd ~/code/forecast && mkdir -p .herdr/automations && printf '%s\\n' 'herdr.caps { agents_per_run = 0, tokens_per_day = 0, wall_time = \"5m\" }' '' 'herdr.at(\"08:00\", function()' '  sh(\"python3 -m unittest\")' 'end)' > .herdr/automations/morning-tests.luau && ~/Apps/Sheprd.app/Contents/MacOS/sheprd-automate check .herdr/automations/morning-tests.luau && ~/Apps/Sheprd.app/Contents/MacOS/sheprd-automate repo add ."],
+    ["click", 1400, 680, "quiet"],
+    ["type", "cd ~/code/forecast && export PATH=\"$HOME/Apps/Sheprd.app/Contents/MacOS:$PATH\" && PS1='%1~ % ' && clear"],
+    ["key", "return"],
+    ["wait", 1]
+  ],
+  "segments": [
+    {"actions": [
+      ["click", 1300, 700, "quiet"],
+      ["type", "python3 -m unittest"],
+      ["key", "return"],
+      ["wait", 1],
+      ["hover", 750, 199]
+    ]},
+    {"actions": [
+      ["type", "cat .herdr/automations/morning-tests.luau"],
+      ["key", "return"],
+      ["wait", 1],
+      ["hover", 930, 448]
+    ]},
+    {"actions": [
+      ["click", 42, 473],
+      ["wait", 1.5],
+      ["click", 282, 301],
+      ["wait", 1],
+      ["hover", 980, 624]
+    ]},
+    {"actions": [
+      ["click", 2385, 272],
+      ["wait", 3.5],
+      ["click", 1524, 1013]
+    ]}
+  ],
+  "teardown": [
+    ["click", 2516, 206],
+    ["click", 41, 115]
+  ]
+}

@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:07.120
+This project has a small test suite. A scheduled automation can run it each morning.
+
+2
+00:00:07.124 --> 00:00:13.484
+The Luau file sets the time and names the test command. Both live with the project.
+
+3
+00:00:13.488 --> 00:00:19.928
+Open the automation to read the plan. Check the schedule and the command before approving it.
+
+4
+00:00:19.930 --> 00:00:26.850
+Approval applies to this version of the script on this machine. Editing it asks for approval again.

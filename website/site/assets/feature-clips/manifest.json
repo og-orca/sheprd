@@ -133,6 +133,22 @@
       20.81
     ]
   },
+  "automations": {
+    "windows": [
+      "moonframe"
+    ],
+    "langs": [
+      "en",
+      "fr"
+    ],
+    "length": 26.9,
+    "starts": [
+      1.0,
+      7.12,
+      13.49,
+      19.93
+    ]
+  },
   "tour": {
     "windows": [
       "moonframe"
