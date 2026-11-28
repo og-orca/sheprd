@@ -10,8 +10,8 @@ en: Press Command Shift P: workspaces, terminals, agents and commands, in one li
 fr: Appuyez sur Commande Majuscule P : espaces de travail, terminaux, agents et commandes, dans une seule liste.
 
 ## 3
-en: Type a few letters and press Return. Here, a split beside the terminal.
-fr: Tapez quelques lettres et appuyez sur Entrée. Ici, une division à côté du terminal.
+en: Type a few letters and press Return to open Review Changes.
+fr: Tapez quelques lettres et appuyez sur Entrée pour ouvrir la revue des modifications.
 
 ## 4
 en: The chips at the top narrow the list, for example to commands only.

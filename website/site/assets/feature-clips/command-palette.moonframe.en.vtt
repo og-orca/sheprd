@@ -1,21 +1,21 @@
 WEBVTT
 
 1
-00:00:01.000 --> 00:00:05.580
+00:00:01.000 --> 00:00:06.080
 Everything in Sheprd is a few keystrokes away, in the command palette.
 
 2
-00:00:05.583 --> 00:00:12.483
+00:00:06.088 --> 00:00:13.488
 Press Command Shift P: workspaces, terminals, agents and commands, in one list.
 
 3
-00:00:13.123 --> 00:00:18.583
-Type a few letters and press Return. Here, a split beside the terminal.
+00:00:14.456 --> 00:00:19.456
+Type a few letters and press Return to open Review Changes.
 
 4
-00:00:18.987 --> 00:00:24.127
+00:00:22.549 --> 00:00:28.269
 The chips at the top narrow the list, for example to commands only.
 
 5
-00:00:24.132 --> 00:00:27.432
+00:00:28.711 --> 00:00:32.591
 Escape closes it, right where you left off.

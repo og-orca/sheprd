@@ -128,7 +128,8 @@
         "/docs/keyboard/",
         "Keyboard and commands"
       ],
-      "keywords": "search shortcut keyboard actions commands navigation quick open"
+      "keywords": "search shortcut keyboard actions commands navigation quick open",
+      "poster": 27.6
     },
     {
       "id": "browser-tabs",
