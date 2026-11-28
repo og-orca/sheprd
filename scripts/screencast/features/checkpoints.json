@@ -1,0 +1,36 @@
+{
+  "id": "checkpoints",
+  "feature": "Restore a checkpoint",
+  "windows": ["moonframe"],
+  "click_offset": -0.22,
+  "setup": [
+    ["exec", "cd ~/code/forecast && ~/Apps/Sheprd.app/Contents/MacOS/sheprd checkpoint create 'Before changing the forecast' && printf '\\n# Show the forecast as JSON\\n' >> forecast.py"],
+    ["click", 1400, 680, "quiet"],
+    ["type", "cd ~/code/forecast && clear && git diff -- forecast.py"],
+    ["key", "return"]
+  ],
+  "segments": [
+    {"actions": [
+      ["click", 231, 242, "right"],
+      ["wait", 0.6],
+      ["click", 395, 675]
+    ]},
+    {"actions": [
+      ["hover", 1260, 723],
+      ["wait", 1],
+      ["click", 1682, 722]
+    ]},
+    {"actions": [
+      ["wait", 0.8],
+      ["click", 1642, 900]
+    ]},
+    {"actions": [
+      ["hover", 1330, 696],
+      ["wait", 3],
+      ["click", 1653, 857],
+      ["click", 1400, 680, "quiet"],
+      ["type", "clear && git diff --stat -- forecast.py"],
+      ["key", "return"]
+    ]}
+  ]
+}

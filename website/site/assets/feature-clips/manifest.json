@@ -101,6 +101,22 @@
       21.45
     ]
   },
+  "checkpoints": {
+    "windows": [
+      "moonframe"
+    ],
+    "langs": [
+      "en",
+      "fr"
+    ],
+    "length": 26.2,
+    "starts": [
+      1.0,
+      8.73,
+      15.02,
+      20.42
+    ]
+  },
   "tour": {
     "windows": [
       "moonframe"

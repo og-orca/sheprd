@@ -264,6 +264,52 @@
       ],
       "keywords": "git worktree branch checkout terminal workspace note sidebar",
       "poster": 27.8
+    },
+    {
+      "id": "checkpoints",
+      "category": "Workspaces",
+      "kicker": "Checkpoints",
+      "headline": "Go back to a saved checkout.",
+      "dek": "Inspect a checkpoint and restore the files on your branch. Sheprd saves the state you leave so you can return to it.",
+      "description": "Restore a saved Git checkout and find the checkpoint Sheprd creates before the restore.",
+      "chapters": [
+        [
+          0,
+          "Inspect the edit"
+        ],
+        [
+          1,
+          "Choose a checkpoint"
+        ],
+        [
+          2,
+          "Restore the checkout"
+        ],
+        [
+          3,
+          "Find the saved state"
+        ]
+      ],
+      "how": [
+        [
+          "Open the timeline",
+          "Right-click the workspace and choose Checkpoints."
+        ],
+        [
+          "Restore an earlier version",
+          "Hover over a saved checkpoint and click its restore arrow. Read the confirmation and click Restore."
+        ],
+        [
+          "Find the state you left",
+          "The timeline gains a checkpoint named Before restoring a checkpoint."
+        ]
+      ],
+      "docs": [
+        "/docs/review/#checkpoints",
+        "Review and Git"
+      ],
+      "keywords": "checkpoint restore undo agent changes snapshot branch files",
+      "poster": 20
     }
   ],
   "tour": {

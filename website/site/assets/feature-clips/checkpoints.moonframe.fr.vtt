@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:08.720
+Le fichier de prévisions a été modifié. Pour retrouver la version précédente, ouvrez « Checkpoints » dans le menu du projet.
+
+2
+00:00:08.729 --> 00:00:15.009
+Survolez le point enregistré avant la modification, puis cliquez sur la flèche de restauration.
+
+3
+00:00:15.015 --> 00:00:20.415
+Confirmez la restauration pour retrouver les fichiers et la branche dans leur état précédent.
+
+4
+00:00:20.423 --> 00:00:26.383
+Sheprd garde aussi une copie de l’état que vous venez de quitter. Vous pouvez le retrouver dans cette liste.

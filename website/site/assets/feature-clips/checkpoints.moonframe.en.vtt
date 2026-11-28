@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:08.560
+The forecast file has an edit. To try the earlier version again, open Checkpoints from the workspace menu.
+
+2
+00:00:08.729 --> 00:00:14.289
+Hover over the checkpoint saved before the edit, then click its restore arrow.
+
+3
+00:00:15.015 --> 00:00:19.935
+Confirm the restore to put the files and the branch back where they were.
+
+4
+00:00:20.423 --> 00:00:26.223
+Sheprd saves the state you just left, too. You can return to it from this list.

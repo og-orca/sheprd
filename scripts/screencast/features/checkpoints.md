@@ -2,12 +2,12 @@
 fr: Revenir en arrière après une modification
 
 ## 1
-en: The forecast command has changed. To try the earlier version again, open Checkpoints from the workspace menu.
-fr: La commande de prévisions a changé. Pour retrouver la version précédente, ouvrez « Checkpoints » dans le menu du projet.
+en: The forecast file has an edit. To try the earlier version again, open Checkpoints from the workspace menu.
+fr: Le fichier de prévisions a été modifié. Pour retrouver la version précédente, ouvrez « Checkpoints » dans le menu du projet.
 
 ## 2
-en: Sheprd saves the checkout when an agent starts and finishes a turn. Pick the point just before the edit.
-fr: Sheprd enregistre une copie du projet au début et à la fin de chaque tour de l’agent. Sélectionnez celle qui précède la modification.
+en: Hover over the checkpoint saved before the edit, then click its restore arrow.
+fr: Survolez le point enregistré avant la modification, puis cliquez sur la flèche de restauration.
 
 ## 3
 en: Confirm the restore to put the files and the branch back where they were.
