@@ -40,7 +40,7 @@ process-wrap         = { version = "10.0.1", default-features = false, features 
 pbkdf2               = { default-features = false, features = ["hmac"], version = "0.13.0" }
 pulldown-cmark       = { default-features = false, features = ["html"], version = "0.13.6" }
 # The remote control pairing QR, drawn as quads; no image or SVG renderer.
-qrcode               = { default-features = false, version = "0.14.1" }
+qrcode               = { default-features = false, version = "0.15.0" }
 # Native chat math: the engine exposes baseline metrics and bounds before rasterization.
 ratex-layout         = "=0.1.15"
 ratex-parser         = "=0.1.16"
