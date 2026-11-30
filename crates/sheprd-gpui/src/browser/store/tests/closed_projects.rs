@@ -123,7 +123,9 @@ fn closed_projects_survive_store_reload_in_their_own_state_file() {
     store.writer.take().unwrap().finish();
     drop(store);
 
-    let restored = Store::load_at(Some(tabs_path), std::time::Duration::ZERO).unwrap();
+    // Another test's child process can hold the lock for a moment after the
+    // drop: it shares the lock file until it execs, so wait as the app does.
+    let restored = Store::load_at(Some(tabs_path), std::time::Duration::from_secs(5)).unwrap();
     assert_eq!(restored.closed_projects(&scope).count(), 1);
     assert_eq!(
         restored.closed_projects(&scope).next().unwrap().cwd,

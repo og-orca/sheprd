@@ -7,7 +7,11 @@ use crate::test_executable;
 use sheprd_client::{ConnectTarget, ScriptLimits, run_script_command};
 use std::{path::Path, process::Command, sync::atomic::AtomicBool, time::Duration};
 
-const PROGRAMS: [&str; 2] = ["claude", "codex"];
+/// Agent programs no machine has: the probe also searches the usual install
+/// folders, such as `/opt/homebrew/bin`, which `bin` cannot hide, and a CI
+/// image may ship the real agents there.
+const INSTALLED: &str = "sheprd-test-agent";
+const PROGRAMS: [&str; 2] = [INSTALLED, "sheprd-test-missing-agent"];
 
 /// Runs the opening script for `checkout` with `bin` first on `PATH`.
 fn open(dir: &Path, checkout: &Path, bin: &Path) -> Result<(repo::RepoInfo, Extras)> {
@@ -118,7 +122,7 @@ fn fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
     std::fs::create_dir_all(&checkout).unwrap();
     let bin = dir.path().join("bin");
     std::fs::create_dir(&bin).unwrap();
-    test_executable::write(bin.join("claude"), "#!/bin/sh\n", 0o755).unwrap();
+    test_executable::write(bin.join(INSTALLED), "#!/bin/sh\n", 0o755).unwrap();
     (dir, checkout, bin)
 }
 
@@ -144,7 +148,7 @@ fn one_script_reads_the_repository_agents_and_branches() {
     assert_eq!(
         extras,
         Extras {
-            programs: Some(vec!["claude".into()]),
+            programs: Some(vec![INSTALLED.into()]),
             branches: Some(vec!["agent/377-icons-0123abcd".into()]),
         }
     );
@@ -172,7 +176,7 @@ fn a_beads_folder_outside_git_still_reads_its_agents() {
     std::fs::write(checkout.join(".beads/metadata.json"), "{}").unwrap();
     let (info, extras) = open(dir.path(), &checkout, &bin).unwrap();
     assert!(info.beads);
-    assert_eq!(extras.programs, Some(vec!["claude".into()]));
+    assert_eq!(extras.programs, Some(vec![INSTALLED.into()]));
     assert_eq!(extras.branches, None, "no Git, so no branches were read");
 }
 
@@ -189,7 +193,7 @@ fn a_branch_read_that_fails_leaves_the_detection_and_reads_them_alone() {
     .unwrap();
     let (info, extras) = open(dir.path(), &checkout, &bin).unwrap();
     assert!(info.remote.is_none());
-    assert_eq!(extras.programs, Some(vec!["claude".into()]));
+    assert_eq!(extras.programs, Some(vec![INSTALLED.into()]));
     assert_eq!(extras.branches, None);
 }
 
