@@ -70,9 +70,23 @@ impl Localize for Error {
             Self::Provider(error) => error.localize(),
             #[cfg(feature = "cloud")]
             Self::SandboxImage(error) => error.localize(),
+            Self::SpacesSync(error) => error.localize(),
             Self::Teleport(error) => error.localize(),
             Self::Work(error) => error.localize(),
             // keep-sorted end
+        }
+    }
+}
+
+impl Localize for sheprd_remote::spaces_sync::Error {
+    fn localize(&self) -> String {
+        match self {
+            Self::Cancelled => fl!("sync-spaces-error-cancelled"),
+            Self::Client(error) => error.localize(),
+            Self::ProjectNotFound => fl!("sync-spaces-error-project-not-found"),
+            Self::Teleport(error) => error.localize(),
+            Self::TooFewHosts => fl!("sync-spaces-need-hosts"),
+            Self::WorktreePathMissing => fl!("sync-spaces-error-worktree-path"),
         }
     }
 }

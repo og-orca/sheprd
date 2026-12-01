@@ -127,6 +127,8 @@ pub(crate) enum Page {
     RevokeDevice,
     /// Read-only session sharing dialog for a local chat pane.
     ShareSession,
+    /// Syncing top-level folders (spaces) across all connected hosts.
+    SyncSpaces,
     Tab,
     /// Moving a linked worktree to another host.
     Teleport,
@@ -193,6 +195,8 @@ pub(crate) enum WorkspaceMenuAction {
     /// Build the repository's sandbox images ahead of a dispatch.
     #[cfg(feature = "cloud")]
     SandboxImages,
+    /// Sync this repository and all of its open linked worktrees to another host.
+    SyncToHost,
     /// Silence the workspace's notifications, or let them through again.
     /// Drawn as the toggle in the popover's header rather than as a row, and
     /// applied at once: the mute belongs to this client, never the daemon.
@@ -318,6 +322,7 @@ impl WorkspaceMenuAction {
             Self::Orchestrator => "icons/github.svg",
             #[cfg(feature = "cloud")]
             Self::SandboxImages => "icons/cloud/container.svg",
+            Self::SyncToHost => "icons/refresh.svg",
             Self::Script(crate::worktree_scripts::ScriptKind::Setup) => "icons/refresh.svg",
             Self::Script(_) => "icons/play.svg",
             Self::Mute => crate::icons::MUTED,

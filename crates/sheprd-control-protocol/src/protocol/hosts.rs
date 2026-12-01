@@ -44,6 +44,20 @@ pub enum HostOp {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         host: Option<String>,
     },
+    /// Open the Sync Spaces dialog to sync folders (spaces) — and optionally
+    /// linked Git worktrees — across all connected hosts. Only the dialog
+    /// opens: the user confirms there.
+    SyncSpaces {
+        #[serde(default)]
+        include_worktrees: bool,
+    },
+    /// Open the Sync Project dialog to sync the caller's Git repository and
+    /// all of its open linked worktrees to `to` (an endpoint ID or label;
+    /// absent, the user picks in the dialog). Only the dialog opens.
+    SyncProject {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<String>,
+    },
     /// The pull request of the caller's workspace's branch.
     Pr,
     /// Its review comments, loaded on request.

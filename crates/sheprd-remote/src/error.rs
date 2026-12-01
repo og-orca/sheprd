@@ -34,6 +34,8 @@ pub enum Error {
     #[error(transparent)]
     SandboxImage(#[from] crate::cloud::image::Error),
     #[error(transparent)]
+    SpacesSync(#[from] crate::spaces_sync::Error),
+    #[error(transparent)]
     Teleport(#[from] crate::teleport::Error),
     #[error(transparent)]
     Work(#[from] crate::work::Error),

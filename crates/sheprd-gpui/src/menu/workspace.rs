@@ -645,6 +645,13 @@ impl SheprdWindow {
                 self.fan_out_item(),
             );
             items.extend(self.teleport_items());
+            if target.worktree.is_some()
+                && !self
+                    .other_sync_hosts(&self.endpoints[self.selected_endpoint].id)
+                    .is_empty()
+            {
+                items.push((WorkspaceMenuAction::SyncToHost, Label::SYNC_TO_HOST));
+            }
             return items;
         }
         let mut items = vec![if target.muted {
@@ -672,6 +679,13 @@ impl SheprdWindow {
         }
         if target.can_create() {
             items.push((Dialog(WorkspaceAction::OpenWorktree), Label::OPEN_WORKTREE));
+        }
+        if target.worktree.is_some()
+            && !self
+                .other_sync_hosts(&self.endpoints[self.selected_endpoint].id)
+                .is_empty()
+        {
+            items.push((WorkspaceMenuAction::SyncToHost, Label::SYNC_TO_HOST));
         }
         #[cfg(feature = "cloud")]
         if target.worktree.is_some() && !self.sandbox_image_providers().is_empty() {
@@ -933,6 +947,27 @@ impl SheprdWindow {
             WorkspaceMenuAction::Script(kind) => self.run_workspace_script(kind, window, cx),
             #[cfg(feature = "cloud")]
             WorkspaceMenuAction::SandboxImages => self.build_workspace_sandbox_images(window, cx),
+            WorkspaceMenuAction::SyncToHost => {
+                let opened = self.menu.target.as_ref().and_then(|target| {
+                    let tree = target.worktree.as_ref()?;
+                    let project_label = tree.label.clone();
+                    let project_cwd = crate::worktree::checkout_root(&tree.key)
+                        .map(str::to_owned)
+                        .or_else(|| {
+                            self.sessions(self.selected_endpoint)
+                                .workspace(&target.id)
+                                .map(|workspace| workspace.cwd.clone())
+                                .filter(|cwd| !cwd.is_empty())
+                        })?;
+                    Some((project_label, project_cwd))
+                });
+                let source_id = self.endpoints[self.selected_endpoint].id.clone();
+                if !opened.is_some_and(|(label, cwd)| {
+                    self.open_sync_project(&source_id, label, cwd, None, window, cx)
+                }) {
+                    self.dismiss_menu(window, cx);
+                }
+            }
             WorkspaceMenuAction::Orchestrator => {
                 if let Some(target) = &self.menu.target {
                     let workspace = target.id.clone();

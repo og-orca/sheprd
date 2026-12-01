@@ -664,6 +664,10 @@ impl SheprdWindow {
                 self.toggle_all_devices(cx);
                 return;
             }
+            Command::SyncSpaces => {
+                self.open_sync_spaces(window, cx);
+                return;
+            }
             Command::ToggleZenMode => {
                 self.toggle_zen(window, cx);
                 return;

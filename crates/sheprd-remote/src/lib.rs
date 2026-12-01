@@ -38,6 +38,7 @@ mod error;
 pub mod opensandbox;
 #[cfg(feature = "railway")]
 pub mod railway;
+pub mod spaces_sync;
 #[cfg(feature = "sprites")]
 pub mod sprites;
 pub mod teleport;

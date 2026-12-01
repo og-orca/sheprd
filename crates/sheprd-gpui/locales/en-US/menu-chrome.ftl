@@ -9,6 +9,7 @@ menu-chrome-decrease-font-size = decrease font size
 menu-chrome-reset-font-size = reset font size
 menu-chrome-command-palette = command palette
 menu-chrome-workspaces = workspaces
+menu-chrome-sync-spaces = sync spaces
 menu-chrome-reload-gui-config = reload GUI config
 menu-chrome-app-updates = app updates
 menu-chrome-preview-app-update = preview app update

@@ -63,6 +63,7 @@ menu-page-rename-pane = Rename pane
 menu-page-rename-tab = Rename tab
 menu-page-revoke-device = Revoke device
 menu-page-share-session = Share session
+menu-page-sync-spaces = Sync spaces across hosts
 menu-page-tab = Tab
 menu-page-teleport = Teleport
 menu-page-themes = Themes

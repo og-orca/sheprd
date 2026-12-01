@@ -77,6 +77,8 @@ pub(super) fn host(command: HostCommand, context: &Context) -> crate::Result<Out
         HostCommand::Pause { host, paused } => HostOp::Pause { host, paused },
         HostCommand::Tag { id, tags } => HostOp::Tag { id, tags },
         HostCommand::Update(host) => HostOp::Update { host },
+        HostCommand::SyncSpaces { include_worktrees } => HostOp::SyncSpaces { include_worktrees },
+        HostCommand::SyncProject { to } => HostOp::SyncProject { to },
     };
     match context.call(Request::Host, op)? {
         Response::Done { message } => Ok(Output::message(message)),

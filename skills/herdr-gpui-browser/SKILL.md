@@ -494,6 +494,8 @@ what Sheprd shows or keeps.
 | Silence a whole host's notifications | `sheprd host mute studio` |
 | Keep a host listed but stop connecting to it, then reconnect | `sheprd host pause studio`, `sheprd host resume studio` |
 | Update the Sheprd app on another machine (the user confirms in Sheprd) | `sheprd host update studio` |
+| Sync folders (spaces) — and optionally linked worktrees — across all connected hosts (the user reviews and confirms in Sheprd) | `sheprd host sync-spaces [--worktrees]` |
+| Sync the current Git repository and all of its open linked worktrees to another connected host (the user reviews and confirms in Sheprd) | `sheprd host sync-project [--to HOST]` |
 | Save the working tree before a risky change, and compare later | `sheprd checkpoint create before refactor`, `sheprd checkpoint diff ID` |
 | Your branch's pull request, its checks, and (with your workspace focused) its comments | `sheprd pr`, `sheprd pr checks`, `sheprd pr comments` |
 | Ask to create your branch's pull request without `gh` credentials; focus the local checkout and your core pane first, then the user clicks Create pull request in Sheprd | `sheprd pr create`; only opens the native action, does not submit or return a PR URL; after confirmation use `sheprd pr` and `sheprd chat pr add URL` |

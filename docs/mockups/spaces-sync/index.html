@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sheprd · Sync Spaces &amp; Project Worktrees — Mockups</title>
+  <link rel="stylesheet" href="/.herdr/kit.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="/.herdr/kit.js"></script>
+</head>
+<body class="hk">
+<main class="hk-page sync-page">
+
+  <header class="page-head">
+    <div class="page-eyebrow">DESIGN MOCKUPS · MULTI-HOST SPACES &amp; WORKTREE SYNC</div>
+    <div class="page-title-row">
+      <h1>Syncing spaces and project worktrees across hosts</h1>
+      <div class="head-actions">
+        <button class="hk-button" id="theme-toggle" type="button">Light / dark</button>
+      </div>
+    </div>
+    <p class="lede">
+      Two complementary flows built on one shared sync engine:
+      <strong>Sync Spaces Across Hosts</strong> (union across all connected fleet hosts, now with an
+      <strong>Include linked worktrees</strong> toggle) and
+      <strong>Sync project &amp; worktrees to…</strong> right from a repository's context menu
+      (e.g. syncing <code>moonmail</code> and all its open PR worktrees from <code>studio</code> to your laptop without closing anything on <code>studio</code>).
+    </p>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 1: SYNC SPACES ACROSS HOSTS (+ INCLUDE LINKED WORKTREES)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="all-hosts">
+    <div class="section-head">
+      <div>
+        <span class="section-num">01</span>
+        <h2>Sync Spaces Across Hosts — with linked worktrees toggle</h2>
+      </div>
+      <p class="section-sub">
+        Opened from any host header menu, the sidebar menu, Command Palette (<code>sync_spaces</code>),
+        or <code>sheprd host sync-spaces --worktrees</code>. Toggle <b>Include linked worktrees</b> or step through the lifecycle below.
+      </p>
+    </div>
+
+    <div class="controls-bar" role="toolbar" aria-label="Flow 1 controls">
+      <div class="seg" id="all-stage-seg">
+        <button type="button" data-stage="scanning">Scanning</button>
+        <button type="button" data-stage="ready" class="is-active">Review</button>
+        <button type="button" data-stage="running">Syncing</button>
+        <button type="button" data-stage="done">Done (sidebar)</button>
+      </div>
+      <label class="toggle-pill">
+        <input type="checkbox" id="all-wt-toggle" checked>
+        <span>Include linked worktrees</span>
+      </label>
+    </div>
+
+    <div class="sheprd-frame">
+      <aside class="sidebar">
+        <div class="sb-header">SPACES</div>
+        <div class="host-block">
+          <div class="host-row"><span class="chev">▾</span><span class="host-name">studio</span><span class="dot online"></span></div>
+          <div class="space-row"><span class="sp-icon">⎇</span><span>moonmail</span><span class="branch">main</span></div>
+          <div class="space-row child"><span class="sp-icon">↳</span><span>fix-oauth-refresh</span><span class="pr-badge">#418</span></div>
+          <div class="space-row child"><span class="sp-icon">↳</span><span>feat-jmap-push</span><span class="pr-badge">#421</span><span class="dirty-dot" title="Uncommitted changes on studio">●</span></div>
+          <div class="space-row child"><span class="sp-icon">↳</span><span>perf-search-index</span><span class="pr-badge">#424</span></div>
+          <div class="space-row child"><span class="sp-icon">↳</span><span>wip-local-draft</span><span class="unpushed-tag">local</span></div>
+          <div class="space-row"><span class="sp-icon">▤</span><span>notes</span></div>
+        </div>
+        <div class="host-block">
+          <div class="host-row selected"><span class="chev">▾</span><span class="host-name">MacBook Pro</span><span class="dot online"></span></div>
+          <div class="space-row"><span class="sp-icon">⎇</span><span>herdr-gpui</span><span class="branch">main</span></div>
+          <div id="all-laptop-synced"></div>
+        </div>
+      </aside>
+
+      <div class="canvas">
+        <div class="scrim" id="all-scrim">
+          <div class="modal" id="all-modal" role="dialog" aria-label="Sync spaces across hosts"></div>
+        </div>
+        <div class="flash-toast" id="all-flash" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 2: SYNC PROJECT & WORKTREES TO… (FROM REPO MENU)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="project-sync">
+    <div class="section-head">
+      <div>
+        <span class="section-num">02</span>
+        <h2>Sync project &amp; worktrees to… — single repository from <code>studio</code></h2>
+      </div>
+      <p class="section-sub">
+        Right-click <code>moonmail</code> (or any of its worktrees) under <code>studio</code> →
+        <b>Sync project &amp; worktrees to…</b>, or run <code>sheprd host sync-project --to local</code>.
+        Clones <code>moonmail</code> if missing, fetches or bundles every open linked worktree's branch, creates the worktrees on your laptop, and leaves <code>studio</code> untouched.
+      </p>
+    </div>
+
+    <div class="controls-bar" role="toolbar" aria-label="Flow 2 controls">
+      <div class="seg" id="proj-stage-seg">
+        <button type="button" data-stage="menu" class="is-active">1. Repo menu</button>
+        <button type="button" data-stage="choose">2. Pick host</button>
+        <button type="button" data-stage="ready">3. Review plan</button>
+        <button type="button" data-stage="running">4. Syncing</button>
+        <button type="button" data-stage="done">5. Synced</button>
+      </div>
+    </div>
+
+    <div class="sheprd-frame">
+      <aside class="sidebar">
+        <div class="sb-header">SPACES</div>
+        <div class="host-block">
+          <div class="host-row"><span class="chev">▾</span><span class="host-name">studio</span><span class="dot online"></span></div>
+          <div class="space-row is-target"><span class="sp-icon">⎇</span><span>moonmail</span><span class="branch">main</span></div>
+          <div class="space-row child"><span class="sp-icon">↳</span><span>fix-oauth-refresh</span><span class="pr-badge">#418</span></div>
+          <div class="space-row child"><span class="sp-icon">↳</span><span>feat-jmap-push</span><span class="pr-badge">#421</span><span class="dirty-dot" title="Uncommitted changes on studio">●</span></div>
+          <div class="space-row child"><span class="sp-icon">↳</span><span>perf-search-index</span><span class="pr-badge">#424</span></div>
+          <div class="space-row child"><span class="sp-icon">↳</span><span>wip-local-draft</span><span class="unpushed-tag">local</span></div>
+        </div>
+        <div class="host-block">
+          <div class="host-row selected"><span class="chev">▾</span><span class="host-name">MacBook Pro</span><span class="dot online"></span></div>
+          <div class="space-row"><span class="sp-icon">⎇</span><span>herdr-gpui</span><span class="branch">main</span></div>
+          <div id="proj-laptop-synced"></div>
+        </div>
+      </aside>
+
+      <div class="canvas">
+        <div class="scrim" id="proj-scrim">
+          <div class="modal" id="proj-modal" role="dialog" aria-label="Sync project and worktrees"></div>
+        </div>
+        <div class="flash-toast" id="proj-flash" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       SECTION 3: CLI & HOW GIT SYNC WORKS
+       ═══════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="details">
+    <div class="section-head">
+      <div>
+        <span class="section-num">03</span>
+        <h2>How linked worktrees and PR branches transfer</h2>
+      </div>
+    </div>
+    <div class="info-grid">
+      <div class="info-card">
+        <h3>Pushed PR branches</h3>
+        <p>Main repo clones from <code>origin</code> (or reuses existing checkout). Each missing linked worktree runs <code>git fetch origin &lt;branch&gt;</code>, creates <code>~/.herdr/worktrees/&lt;repo&gt;/&lt;slug&gt;</code>, and sets upstream tracking so Sheprd's PR badges appear immediately.</p>
+      </div>
+      <div class="info-card">
+        <h3>Unpushed local branches</h3>
+        <p>If a linked worktree's <code>HEAD</code> commit isn't on <code>origin</code> yet (like <code>wip-local-draft</code>), Sheprd automatically bundles just that commit from <code>studio</code> and fetches it into your laptop's repo before creating the worktree.</p>
+      </div>
+      <div class="info-card">
+        <h3>Non-destructive &amp; CLI-ready</h3>
+        <p><code>studio</code> is never modified or closed. Dirty worktrees show a note (only committed state is synced; use Teleport to carry uncommitted edits &amp; running agents). CLI: <code>sheprd host sync-spaces --worktrees</code> and <code>sheprd host sync-project --to local</code>.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>

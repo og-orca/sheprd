@@ -307,6 +307,12 @@ impl SheprdWindow {
                 }
                 self.menu.page = Some(Page::ForwardPort);
             }
+            Action::SyncSpaces => {
+                if !self.open_sync_spaces(window, cx) {
+                    self.dismiss_menu(window, cx);
+                }
+                return;
+            }
             Action::Remove => {
                 self.menu.page = Some(Page::RemoveDevice);
                 #[cfg(feature = "cloud")]

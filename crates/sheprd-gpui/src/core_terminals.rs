@@ -626,20 +626,27 @@ impl SheprdWindow {
     /// host that is one whose core answers while its Herdr 1 does not, and
     /// never one found to have no herdr-core.
     pub(crate) fn new_workspaces_use_core(&self) -> bool {
+        self.new_workspaces_use_core_on(self.selected_endpoint)
+    }
+
+    /// [`Self::new_workspaces_use_core`] for any endpoint `index`.
+    pub(crate) fn new_workspaces_use_core_on(&self, index: usize) -> bool {
         if self.config.terminal_backend == TerminalBackend::Tmux {
             return true;
         }
-        if !self.selected_is_remote() {
-            return self.config.herdr_2_terminals || self.live.missing_installation;
+        let Some(endpoint) = self.endpoints.get(index) else {
+            return false;
+        };
+        let live = self.live_at(index);
+        if !endpoint.connection.target.is_remote() {
+            return self.config.herdr_2_terminals || live.missing_installation;
         }
-        let host = Host::of(&crate::browser::scope(
-            &self.endpoints[self.selected_endpoint],
-        ));
+        let host = Host::of(&crate::browser::scope(endpoint));
         if self.core_terminals.lacks_core(&host) {
             return false;
         }
-        let herdr_1_unavailable = self.live.herdr_1_unavailable()
-            || (self.live.snapshot.is_none() && self.core_terminals.backend_of(&host).is_some());
+        let herdr_1_unavailable = live.herdr_1_unavailable()
+            || (live.snapshot.is_none() && self.core_terminals.backend_of(&host).is_some());
         self.config.herdr_2_terminals || herdr_1_unavailable
     }
 

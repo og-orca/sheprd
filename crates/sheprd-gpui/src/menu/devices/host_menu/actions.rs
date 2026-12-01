@@ -25,6 +25,8 @@ pub(super) enum Action {
     /// Runs the configured setup script on the cloud device again.
     #[cfg(feature = "cloud")]
     RunSetup,
+    /// Syncs top-level folders (spaces) across all connected hosts.
+    SyncSpaces,
     Remove,
 }
 
@@ -41,6 +43,7 @@ pub(super) const SSH_ACTIONS: &[(Action, &str)] = &[
     (Action::ForwardPort, "host-menu-forward-port"),
     (Action::Theme, "host-menu-theme"),
     (Action::InstallCore, "host-menu-install-core"),
+    (Action::SyncSpaces, "host-menu-sync-spaces"),
     (Action::Remove, "host-menu-remove"),
 ];
 
@@ -56,12 +59,15 @@ pub(super) const CLOUD_ACTIONS: &[(Action, &str)] = &[
     (Action::ProviderSettings, "host-menu-cloud-settings"),
     (Action::RunSetup, "host-menu-run-setup"),
     (Action::InstallCore, "host-menu-install-core"),
+    (Action::SyncSpaces, "host-menu-sync-spaces"),
     (Action::Remove, "host-menu-remove"),
 ];
 
-/// This computer is not saved anywhere, so it can only be grouped and muted.
+/// This computer is not saved anywhere, so it can only be grouped, muted, and
+/// synced.
 pub(super) const LOCAL_ACTIONS: &[(Action, &str)] = &[
     (Action::Tags(Mode::MoveTo), "device-tags-move-to"),
     (Action::Tags(Mode::AlsoTagged), "device-tags-also-tagged"),
     (Action::Mute, "host-menu-mute"),
+    (Action::SyncSpaces, "host-menu-sync-spaces"),
 ];

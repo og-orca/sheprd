@@ -104,6 +104,7 @@ impl Page {
             Self::RenameTab => fl!("menu-page-rename-tab"),
             Self::RevokeDevice => fl!("menu-page-revoke-device"),
             Self::ShareSession => fl!("menu-page-share-session"),
+            Self::SyncSpaces => fl!("menu-page-sync-spaces"),
             Self::Tab => fl!("menu-page-tab"),
             Self::Teleport => fl!("menu-page-teleport"),
             Self::Themes => fl!("menu-page-themes"),

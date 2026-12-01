@@ -201,6 +201,10 @@ impl SheprdWindow {
             self.merged_sweep_key(event, window, cx);
             return;
         }
+        if self.menu.page == Some(Page::SyncSpaces) {
+            self.sync_spaces_key(event, window, cx);
+            return;
+        }
         if self.menu.page == Some(Page::RemoveWsl) {
             self.remove_wsl_key(event, window, cx);
             return;

@@ -37,6 +37,15 @@ pub enum HostCommand {
     },
     /// Ask to update Sheprd on a host by ID or label; absent, the caller's.
     Update(Option<String>),
+    /// Open the dialog that syncs folders (spaces) across all connected hosts.
+    SyncSpaces {
+        include_worktrees: bool,
+    },
+    /// Open the dialog that syncs the caller's repository and all of its open
+    /// linked worktrees to another connected host.
+    SyncProject {
+        to: Option<String>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -143,6 +152,19 @@ pub(super) fn host(args: &mut Args) -> Result<HostCommand, CliError> {
                 .collect::<Result<_, _>>()?,
         },
         Some("update") => HostCommand::Update(args.optional_text()?),
+        Some("sync-spaces") => HostCommand::SyncSpaces {
+            include_worktrees: args.flag("--worktrees"),
+        },
+        Some("sync-project") => HostCommand::SyncProject {
+            to: args
+                .option("--to")?
+                .map(|value| {
+                    value
+                        .into_string()
+                        .map_err(|_| CliError::InvalidValue("--to HOST"))
+                })
+                .transpose()?,
+        },
         _ => return Err(unknown("host", verb)),
     })
 }

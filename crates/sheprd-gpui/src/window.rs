@@ -442,6 +442,9 @@ pub(crate) struct SheprdWindow {
     pub(crate) sidebar_width: Option<f32>,
     /// Shared by every window; see `app::shared_sound`.
     pub(crate) sound: std::rc::Rc<crate::sound::Service>,
+    /// An active space sync across connected hosts; outlives its dialog while
+    /// running.
+    pub(crate) spaces_sync: Option<crate::spaces_sync::SpacesSync>,
     /// The resize cursor of the pane border under the pointer, if any.
     pub(crate) split_cursor: Option<CursorStyle>,
     pub(crate) split_drag: Option<mouse::SplitDrag>,
@@ -742,6 +745,7 @@ impl SheprdWindow {
         self.poll_file_transfer(cx);
         self.update_workspace_dialog(window, cx);
         self.poll_teleport(window, cx);
+        self.poll_spaces_sync(window, cx);
         self.poll_carry(window, cx);
         crate::link::follow::poll(self, window, cx);
         #[cfg(windows)]

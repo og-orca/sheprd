@@ -15,6 +15,7 @@ host-menu-cloud-settings = Cloud device settings…
 host-menu-run-setup = Run setup script
 # Installs herdr-core, the Herdr 2 terminal server, on the device.
 host-menu-install-core = Install Herdr 2
+host-menu-sync-spaces = Sync spaces across hosts…
 host-menu-local-keybindings = Using local keybindings: { $error }
 # $device is the device's name.
 # Why a queued pause was not written: the device was removed meanwhile.

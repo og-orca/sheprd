@@ -57,6 +57,34 @@ pub(super) fn serve(
         HostOp::Update { host } => in_window(caller, cx, |view, window, cx| {
             update::ask(view, caller, host.as_deref(), window, cx)
         }),
+        HostOp::SyncSpaces { include_worktrees } => {
+            in_free_window(caller, cx, |view, window, cx| {
+                if !view
+                    .spaces_sync
+                    .as_ref()
+                    .is_some_and(crate::spaces_sync::SpacesSync::active)
+                    && view.sync_space_hosts_with(include_worktrees).len() < 2
+                {
+                    return Response::error(
+                        ErrorCode::NotFound,
+                        "At least two connected hosts are needed to sync spaces",
+                    );
+                }
+                if !view.open_sync_spaces_with(include_worktrees, window, cx) {
+                    return Response::error(
+                        ErrorCode::WindowBusy,
+                        "A dialog is open in the window; close it first",
+                    );
+                }
+                super::work::bring_forward(window, cx);
+                Response::Done {
+                    message: "Opened Sync Spaces dialog".into(),
+                }
+            })
+        }
+        HostOp::SyncProject { to } => in_free_window(caller, cx, |view, window, cx| {
+            sync_project(view, caller, to.as_deref(), window, cx)
+        }),
         HostOp::Pr => in_window(caller, cx, |view, _, _| pr::status(view, caller)),
         HostOp::PrQuota => in_window(caller, cx, |view, _, _| pr::quota(view)),
         HostOp::PrComments => return pr::comments(call.caller, incoming, watches, cx),
@@ -531,6 +559,87 @@ fn cloud_images(
 ) -> Response {
     let _ = (view, caller, provider, cx);
     Response::error(ErrorCode::Unsupported, "This build has no cloud providers")
+}
+
+fn sync_project(
+    view: &mut SheprdWindow,
+    caller: &Caller,
+    to: Option<&str>,
+    window: &mut gpui::Window,
+    cx: &mut gpui::Context<SheprdWindow>,
+) -> Response {
+    let place = match Place::of(view, caller) {
+        Ok(place) => place,
+        Err(response) => return response,
+    };
+    let source_id = view.endpoints[place.index].id.clone();
+    let project = place
+        .workspace(view)
+        .and_then(|workspace| {
+            let tree = workspace.worktree.as_ref()?;
+            let cwd = crate::worktree::checkout_root(&tree.key)
+                .map(str::to_owned)
+                .filter(|cwd| !cwd.is_empty())
+                .unwrap_or_else(|| workspace.new_workspace_cwd.clone());
+            (!cwd.is_empty()).then(|| (tree.label.clone(), cwd))
+        })
+        .or_else(|| {
+            let sessions = view.sessions(place.index);
+            let workspace = sessions.workspace(&place.workspace)?;
+            let tree = workspace.worktree.as_ref()?;
+            let cwd = crate::worktree::checkout_root(&tree.key)
+                .map(str::to_owned)
+                .filter(|cwd| !cwd.is_empty())
+                .unwrap_or_else(|| workspace.cwd.clone());
+            (!cwd.is_empty()).then(|| (tree.label.clone(), cwd))
+        });
+    let Some((project_label, project_cwd)) = project else {
+        return Response::error(ErrorCode::NotFound, "The workspace is not a Git repository");
+    };
+    let dest_id = match to {
+        Some(name) => {
+            let endpoint = match named(view, name) {
+                Ok(endpoint) => endpoint,
+                Err(response) => return response,
+            };
+            if endpoint.id == source_id {
+                return Response::error(
+                    ErrorCode::InvalidRequest,
+                    "Destination host must be different from the project's source host",
+                );
+            }
+            Some(endpoint.id.clone())
+        }
+        None => None,
+    };
+    let others = view.other_sync_hosts(&source_id);
+    if others.is_empty()
+        || dest_id
+            .as_deref()
+            .is_some_and(|id| !others.iter().any(|(candidate, _)| candidate == id))
+    {
+        return Response::error(
+            ErrorCode::NotFound,
+            "No connected destination host is available to sync this project",
+        );
+    }
+    if !view.open_sync_project(
+        &source_id,
+        project_label.clone(),
+        project_cwd,
+        dest_id.as_deref(),
+        window,
+        cx,
+    ) {
+        return Response::error(
+            ErrorCode::WindowBusy,
+            "A dialog is open in the window; close it first",
+        );
+    }
+    super::work::bring_forward(window, cx);
+    Response::Done {
+        message: format!("Opened Sync Project dialog for {project_label}"),
+    }
 }
 
 /// The answer to a request that opened a page: done when a tab (or, on a

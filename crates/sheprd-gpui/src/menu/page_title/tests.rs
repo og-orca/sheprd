@@ -81,6 +81,7 @@ fn every_page_title_is_a_message_under_en_xa() {
             Page::RenameTab,
             Page::RevokeDevice,
             Page::ShareSession,
+            Page::SyncSpaces,
             Page::Tab,
             Page::Teleport,
             Page::Themes,
