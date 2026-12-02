@@ -113,14 +113,15 @@ fn branches_come_from_the_pull_request_head_or_the_issue_number() {
 }
 
 #[test]
-fn search_matches_number_title_and_author() {
+fn search_matches_number_title_author_and_head_branch() {
     let origin = origin();
     let prs = parse(&response(), &origin, Kind::PullRequest).unwrap();
     let key = prs[0].search_key();
-    for term in ["#48", "centre", "penso"] {
+    for term in ["#48", "centre", "penso", "worktree/rapid-forest"] {
         assert!(key.contains(term), "{key} missing {term}");
     }
     assert!(!key.contains("outsider"));
+    assert!(!prs[1].search_key().contains("patch-1"));
     assert_eq!(prs[0].label(), "#48 Centre the worktree dialog");
 }
 

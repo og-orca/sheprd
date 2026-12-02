@@ -75,7 +75,11 @@ impl Item {
 
     /// What the picker's search matches against, lowercased once per item.
     pub(crate) fn search_key(&self) -> String {
-        format!("#{} {} {}", self.number, self.title, self.author).to_lowercase()
+        let head = match &self.head {
+            Some(head) if self.fork_owner.is_none() => head.as_str(),
+            _ => "",
+        };
+        format!("#{} {} {} {head}", self.number, self.title, self.author).to_lowercase()
     }
 
     pub(crate) fn label(&self) -> String {

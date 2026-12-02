@@ -183,8 +183,8 @@ pub(crate) struct WorktreeSource {
 
 impl WorktreeSource {
     /// Search every listing for `query` and rebuild the open tab's rows.
-    /// Checkouts match on path, label and branch; GitHub rows on number, title
-    /// and author, as the theme picker matches names.
+    /// Checkouts match on path, label and branch; GitHub rows on number, title,
+    /// author and head branch, as the theme picker matches names.
     pub(super) fn filter(&mut self, query: &str) {
         self.query = query.trim().to_lowercase();
         self.refresh();

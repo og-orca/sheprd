@@ -11,9 +11,6 @@ use std::{
 };
 
 const TIMEOUT: Duration = Duration::from_secs(10);
-/// Rows kept for the picker. Refs are sorted newest first, so the cap drops
-/// only the branches least likely to be wanted.
-const LIMIT: usize = 500;
 const FORMAT: &str = "%(refname)%00%(worktreepath)";
 
 /// A local branch without a checkout.
@@ -112,7 +109,6 @@ pub(super) fn parse(output: &str) -> Vec<Branch> {
             let name = branch_name(name)?;
             seen.insert(name.clone()).then_some(Branch { name })
         })
-        .take(LIMIT)
         .collect()
 }
 
@@ -141,6 +137,17 @@ mod tests {
                 name: "feature/login".into()
             }]
         );
+    }
+
+    #[test]
+    fn every_branch_without_a_checkout_is_kept_for_search() {
+        let output = (0..600)
+            .map(|index| format!("refs/heads/feature/{index:03}\0"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let branches = parse(&output);
+        assert_eq!(branches.len(), 600);
+        assert_eq!(branches[599].name, "feature/599");
     }
 
     /// Against a real repository: a branch another worktree has checked out is
