@@ -12,6 +12,9 @@ use std::{
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 const FORMAT: &str = "%(refname)%00%(worktreepath)";
+/// The most branch listing a kept host may return, the same bound `run` puts
+/// on the local listing. Every branch is a row, so this bounds the picker.
+const HOST_OUTPUT: usize = 2 * 1024 * 1024;
 
 /// A local branch without a checkout.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -91,6 +94,9 @@ fn list_from_host(
         ],
         cancelled,
     )?;
+    if output.len() > HOST_OUTPUT {
+        return Err(sheprd_github::pull_request::Error::Size.into());
+    }
     Ok(parse(&output))
 }
 
