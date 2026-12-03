@@ -51,6 +51,7 @@ impl Config {
                 weight = font_weight::describe(missing.weight)
             ));
         }
+        lines.extend(self.code.token_diagnostic(MAX_ITEM_CHARS));
         (!lines.is_empty()).then(|| lines.join("\n"))
     }
 }

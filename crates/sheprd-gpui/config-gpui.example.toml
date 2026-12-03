@@ -553,6 +553,10 @@ size = 12
 # address. mode = "address" uses a server you run at url, with its ?tkn=
 # token; a url without a mode does too. Show VS Code appears in each editor
 # group's … menu once either is possible.
+# token_file names a file holding that token instead, such as the
+# ~/.vscode/cli/serve-web-token `code serve-web` keeps, so a config kept in
+# version control carries no secret. It is read at load and replaces any
+# ?tkn= in url; mode = "start" ignores it.
 # In start mode a workspace on an SSH host gets VS Code from that host, on
 # the workspace's folder there: the app downloads VS Code's command line to
 # ~/.herdr-gpui/vscode on the host, runs `code serve-web` over SSH, and stops
@@ -565,6 +569,7 @@ size = 12
 # port = 51234
 # license_accepted = true
 # url = "http://127.0.0.1:8000/?tkn=..."
+# token_file = "~/.vscode/cli/serve-web-token"
 
 # px0 in an editor tab (local workspaces on macOS and Windows). With no url,
 # discover an existing workbench, or start installed px0 lazily. Set a local

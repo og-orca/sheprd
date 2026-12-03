@@ -67,6 +67,8 @@ case "$round" in
      ipad="" ;;
   prcheckout) phone="prwhere-B-1 prwhere-B-2 prwhere-B-4 prwhere-B-3"
      ipad="" ;;
+  queue) phone="queue-Now-0 queue-Now-1 queue-A-0 queue-A-1 queue-B-0 queue-B-1 queue-C-0 queue-C-1 queue-D-0 queue-D-1"
+     ipad="" ;;
   *) echo "unknown round $round" >&2; exit 2 ;;
 esac
 

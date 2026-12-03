@@ -820,6 +820,7 @@ pub(crate) fn fixture_window(window: &mut Window, cx: &mut Context<SheprdWindow>
         landing_launch: None,
         key_layout: |_| None,
         file_transfer: None,
+        host_drops: crate::sidebar::HostDrops::default(),
         presentation: Default::default(),
         wake: crate::endpoint::WakeClock::new(
             std::time::Instant::now(),

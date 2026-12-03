@@ -21,6 +21,12 @@ impl SheprdWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let rail_drop = (self.sidebar_mode() == crate::sidebar::SidebarMode::Rail
+            && self.showing_host_drop_zones(cx))
+        .then(|| {
+            let rail_width = sidebar.as_ref().map_or(0., |(_, width)| *width);
+            self.render_rail_drop_drawer(rail_width, cx)
+        });
         let sidebar = sidebar.map(|(sidebar, width)| {
             let column = match merged {
                 true => self.sidebar_column(sidebar, window, cx).into_any_element(),
@@ -28,6 +34,7 @@ impl SheprdWindow {
             };
             self.sliding_sidebar(column, width)
         });
+        let drag_view = cx.entity().downgrade();
         div()
             .debug_selector(|| "window-body".into())
             // The sidebar leads, on the right in a right-to-left language; the
@@ -36,7 +43,18 @@ impl SheprdWindow {
             .flex_1()
             .min_h_0()
             .relative()
+            .drag_over::<gpui::ExternalPaths>(move |style, _, window, cx| {
+                let view = drag_view.clone();
+                window.defer(cx, move |window, cx| {
+                    let _ = view.update(cx, |this, cx| {
+                        let over = this.sidebar_drop_contains_x(window);
+                        this.note_sidebar_file_drag(over, cx);
+                    });
+                });
+                style
+            })
             .children(sidebar)
+            .children(rail_drop)
             .child(
                 div()
                     .flex()

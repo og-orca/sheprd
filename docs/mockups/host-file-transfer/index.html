@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sheprd · D2 Host Drop Zones — Refined Spec Mockup</title>
+  <link rel="stylesheet" href="/.herdr/kit.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="/.herdr/kit.js"></script>
+</head>
+<body class="hk">
+<main class="hk-page drop-page">
+
+  <!-- ───────────── Header ───────────── -->
+  <header class="page-head">
+    <div class="page-eyebrow">REFINED MOCKUP · D2 HOST DROP CARDS + INLINE PROGRESS</div>
+    <div class="page-title-row">
+      <h1>D2 · Host drop cards with worktree targets</h1>
+      <div class="head-actions">
+        <button class="hk-button" id="reset-demo" type="button">Reset</button>
+        <button class="hk-button" id="theme-toggle" type="button">Light / dark</button>
+      </div>
+    </div>
+    <p class="lede">
+      Refined around your picks: dragging local files over the <strong>Spaces</strong> sidebar hides <code>Local</code> and expands each remote host into a large drop card
+      with its open worktrees tucked inside. Drop on a card for <code>~/sheprd-inbox/</code> or on a worktree pill for that checkout — folders stream via
+      <code>tar + zstd</code>, name collisions auto-rename (<code>keep_both</code>), and progress sweeps inline across the host row.
+    </p>
+    <div class="picks-strip" aria-label="Locked-in choices">
+      <span class="pick-pill"><strong>Layout:</strong> D2 Host cards + worktree pills</span>
+      <span class="pick-pill"><strong>Progress:</strong> Inline host row + Copy path</span>
+      <span class="pick-pill"><strong>Default dir:</strong> ~/sheprd-inbox/</span>
+      <span class="pick-pill"><strong>Conflict:</strong> Keep both (file (2).ext)</span>
+      <span class="pick-pill"><strong>Local host:</strong> Hidden while dragging</span>
+      <span class="pick-pill"><strong>Folders:</strong> Streaming tar + zstd</span>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 01: INTERACTIVE D2 WORKSPACE PLAYGROUND
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="playground">
+    <div class="section-head">
+      <div class="section-head-row">
+        <span class="section-num">01</span>
+        <h2>Full D2 lifecycle — interactive preview</h2>
+      </div>
+      <p class="section-sub">
+        Drag a file chip (or a real file from macOS Finder) onto the Spaces sidebar, or use the quick scenario buttons to test every state:
+        host drop, worktree drop, folder stream, duplicate auto-rename, cancel, error retry, and collapsed rail.
+      </p>
+    </div>
+
+    <div class="variant-card picked">
+      <div class="finder-bar" id="finder-bar"></div>
+      <div class="scenario-bar" id="scenario-bar"></div>
+      <div class="sheprd-win tall" id="frame-main"></div>
+      <div class="variant-foot">
+        <div class="pros-cons">
+          <span><strong>Drag target cue:</strong> Hovering a host card highlights blue (<code>→ ~/sheprd-inbox/</code>); hovering a worktree pill highlights green (<code>→ checkout path</code>).</span>
+          <span><strong>Zero modal friction:</strong> Dropping returns the sidebar to normal immediately while streaming off the UI thread.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 02: EDGE-CASE DETAILS
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="edge-cases">
+    <div class="section-head">
+      <div class="section-head-row">
+        <span class="section-num">02</span>
+        <h2>Edge cases &amp; micro-states</h2>
+      </div>
+      <p class="section-sub">
+        How D2 stays clean when hosts are offline, have many worktrees, collide on filenames, or lose SSH mid-transfer.
+      </p>
+    </div>
+
+    <div class="edge-grid" id="edge-grid"></div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 03: FINAL DETAILS BEFORE IMPLEMENTATION
+       ═══════════════════════════════════════════════════════════════════════ -->
+  <section class="section" id="final-details">
+    <div class="section-head">
+      <div class="section-head-row">
+        <span class="section-num">03</span>
+        <h2>Last 3 small details to confirm</h2>
+      </div>
+      <p class="section-sub">
+        Tweak any preference below (the live preview above updates immediately), or annotate anything on the page and send back.
+      </p>
+    </div>
+
+    <div class="decisions-grid">
+      <div class="dec-card" data-decision="progress_row">
+        <h4>When dropped on a worktree pill</h4>
+        <p>Where the inline progress fill and Copy path chip appear.</p>
+        <div class="dec-choices">
+          <button type="button" class="selected" data-val="worktree_row">On that worktree row</button>
+          <button type="button" data-val="always_host_header">Always on the host header</button>
+        </div>
+      </div>
+
+      <div class="dec-card" data-decision="clipboard">
+        <h4>Clipboard on completion</h4>
+        <p>Whether to copy the remote path automatically or on click.</p>
+        <div class="dec-choices">
+          <button type="button" class="selected" data-val="click_copy">Click “Copy path” chip (don't overwrite clipboard)</button>
+          <button type="button" data-val="auto_copy">Auto-copy remote path immediately</button>
+        </div>
+      </div>
+
+      <div class="dec-card" data-decision="pill_cap">
+        <h4>Hosts with many worktrees</h4>
+        <p>Keeps all remote hosts visible in the sidebar without scrolling.</p>
+        <div class="dec-choices">
+          <button type="button" class="selected" data-val="cap_3">Show top 3 worktrees + “+N more”</button>
+          <button type="button" data-val="scroll_all">List all worktrees (sidebar scrolls)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ───────────── Sticky Bottom Summary & Approve Bar ───────────── -->
+<div class="sticky-bar" role="region" aria-label="Final D2 spec selections">
+  <div class="sticky-summary" id="picks-summary"></div>
+  <button class="hk-button" data-primary id="send-picks" type="button">Approve D2 spec &amp; send to agent</button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

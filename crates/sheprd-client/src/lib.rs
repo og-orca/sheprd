@@ -123,6 +123,7 @@ pub use transport::Stream;
 #[cfg(windows)]
 pub use transport::{overlapped_output, pipe_available};
 pub use upload::{
+    DeliveryDestination, DeliveryError, deliver_to_host, deliver_to_host_with,
     remove_uploaded_files, remove_uploaded_files_with, upload_files, upload_files_with,
 };
 pub use wsl::{

@@ -725,21 +725,42 @@ impl SheprdWindow {
                 } else {
                     Vec::new()
                 };
+                let drop_key = super::DropRowKey::Workspace {
+                    endpoint_id: endpoint_id.clone(),
+                    workspace_id: workspace.id.clone(),
+                };
+                let drop_bg = self.inline_drop_bg(&drop_key);
+                let drop_line = self
+                    .inline_drop_controls(&drop_key, cx)
+                    .map(|(_, controls)| {
+                        div()
+                            .w_full()
+                            .min_w_0()
+                            .ps(px(under_left))
+                            .pe(px(content_x))
+                            .py(px(1.))
+                            .child(controls)
+                    });
                 // The origin, note, ports and nested agents ride under their
                 // row as one list item, so the drop preview still measures
                 // one height per workspace.
-                let details = (origin_line.is_some() || note_line.is_some() || ports.is_some())
-                    .then(|| {
-                        let column = div().relative().w_full().flex_none().flex().flex_col();
-                        mark.apply(
-                            column,
-                            &format!("details-{endpoint_id}-{}", workspace.id),
-                            &look,
-                        )
-                        .children(origin_line)
-                        .children(note_line)
-                        .children(ports)
-                    });
+                let element = element.children(drop_bg);
+                let details = (origin_line.is_some()
+                    || note_line.is_some()
+                    || ports.is_some()
+                    || drop_line.is_some())
+                .then(|| {
+                    let column = div().relative().w_full().flex_none().flex().flex_col();
+                    mark.apply(
+                        column,
+                        &format!("details-{endpoint_id}-{}", workspace.id),
+                        &look,
+                    )
+                    .children(origin_line)
+                    .children(note_line)
+                    .children(ports)
+                    .children(drop_line)
+                });
                 let element = if details.is_none() && agent_rows.is_empty() {
                     element
                         .when(gap > 0., |row| row.mt(px(gap)))
@@ -850,11 +871,17 @@ impl SheprdWindow {
                     .flex()
                     .flex_col()
                     .overflow_hidden()
-                    .map(|list| match search {
-                        Some(results) => list.child(results),
-                        None => list
-                            .child(spaces)
-                            .children(pinned_host.map(crate::mark_layer::covering)),
+                    .map(|list| {
+                        if self.showing_host_drop_zones(cx) {
+                            list.child(self.render_host_drop_zones(look, cx))
+                        } else {
+                            match search {
+                                Some(results) => list.child(results),
+                                None => list
+                                    .child(spaces)
+                                    .children(pinned_host.map(crate::mark_layer::covering)),
+                            }
+                        }
                     }),
             );
         let drag = canvas(

@@ -80,7 +80,7 @@ impl Startup {
     /// its pages are not closed meanwhile.
     pub(crate) fn url<'a>(&'a self, code: &'a CodeConfig) -> Option<&'a WebUrl> {
         match self {
-            Self::Address => code.url.as_ref(),
+            Self::Address => code.address(),
             Self::Ready { url, .. } => Some(url),
             Self::Starting { url } | Self::Failed { url, .. } => url.as_ref(),
             Self::Finding | Self::Missing | Self::Consent | Self::Idle => None,

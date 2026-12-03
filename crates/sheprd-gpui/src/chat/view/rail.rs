@@ -299,10 +299,12 @@ impl SheprdWindow {
             .border_l_1()
             .border_color(rgb(theme.active))
             .bg(rgb(theme.surface))
+            // Pull requests lead, where a long list of changed files
+            // cannot push them out of sight.
+            .children(pull_requests)
             .children(work)
             .children(plan)
             .children(files)
-            .children(pull_requests)
             .when(moving, |rail| {
                 // Draws the next frame while a fold still moves.
                 rail.child(

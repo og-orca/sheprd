@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The simulator loop's made-up pull request, for screenshots without a
 /// computer or a GitHub account: `-githubDemo header`, `header-computer`,
-/// `detail`, or `detail-end`. The answers go through the real GitHub
+/// `detail`, `detail-end`, or `detail-merge`. The answers go through the real GitHub
 /// readers from a transport that replays them, so the screens show what
 /// the parsing makes of them.
 enum PullRequestDemo {
@@ -16,6 +16,9 @@ enum PullRequestDemo {
     /// The detail screen opens its "Checked out on" sheet, and for
     /// `detail-checkout` the form checking it out on another computer.
     static var opensCheckouts: Bool { mode == "detail-where" || mode == "detail-checkout" }
+
+    /// The detail screen asks how to merge for `detail-merge`.
+    static var opensMerge: Bool { mode == "detail-merge" }
 
     /// The detail screen opens scrolled to its end for `detail-end`.
     static var anchor: UnitPoint? { mode == "detail-end" ? .bottom : nil }
@@ -37,6 +40,13 @@ enum PullRequestDemo {
     ) -> [PullRequestDetail.ReactionGroup]? {
         guard mode?.hasPrefix("detail") == true, target == Self.target else { return nil }
         return detail.togglingReaction(content).reactions
+    }
+
+    /// A merge of the demo's pull request, after a moment; nil for any other.
+    static func merge(_ target: PullRequestTarget) async -> GitHubPullRequest.State? {
+        guard mode?.hasPrefix("detail") == true, target == Self.target else { return nil }
+        try? await Task.sleep(for: .seconds(1))
+        return .merged
     }
 
     static func pullRequest() async -> GitHubPullRequest? {
@@ -147,7 +157,10 @@ enum PullRequestDemo {
         Closes #1287.
         """
         let user = { (login: String) in ["__typename": "User", "login": login] }
-        return ["data": ["repository": ["nameWithOwner": "sheprd-labs/sheprd", "pullRequest": [
+        return ["data": ["repository": [
+            "nameWithOwner": "sheprd-labs/sheprd", "viewerPermission": "ADMIN", "viewerDefaultMergeMethod": "SQUASH",
+            "mergeCommitAllowed": true, "squashMergeAllowed": true, "rebaseMergeAllowed": false,
+            "pullRequest": [
             "id": "PR_kwDOdemo1342", "number": 1342, "title": title, "url": "https://github.com/sheprd-labs/sheprd/pull/1342", "state": "OPEN",
             "isDraft": false, "reviewDecision": "CHANGES_REQUESTED", "body": body, "createdAt": ago(5 * 3600),
             "viewerCanReact": true,
@@ -157,6 +170,7 @@ enum PullRequestDemo {
             ],
             "additions": 619, "deletions": 50, "changedFiles": 5, "baseRefName": "main", "headRefName": "phone-github-reads",
             "headRepositoryOwner": ["login": "sheprd-labs"], "author": ["login": "octocat"],
+            "headRefOid": String(repeating: "a", count: 40), "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN",
             "reviewRequests": ["nodes": [["requestedReviewer": ["__typename": "Team", "slug": "ios", "organization": ["login": "sheprd-labs"]]]]],
             "latestReviews": ["nodes": [
                 ["state": "APPROVED", "author": ["login": "hubot"]],
@@ -201,7 +215,7 @@ struct PullRequestDemoRoot: View {
             NavigationStack { header }.task {
                 if PullRequestDemo.mode == "header" { pullRequest = await PullRequestDemo.pullRequest() }
             }
-        case "detail", "detail-end", "detail-where", "detail-checkout":
+        case "detail", "detail-end", "detail-where", "detail-checkout", "detail-merge":
             NavigationStack {
                 PullRequestDetailScreen(target: PullRequestDemo.target, summary: PullRequestSummary(number: 1342))
             }

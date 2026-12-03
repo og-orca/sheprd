@@ -2206,6 +2206,20 @@ bridge files, they are not owned or deleted by Herdr on disconnect. Network loss
 can prevent cleanup, and kernel-blocked local filesystem operations cannot be
 forcibly interrupted. A copy stalls out after 30 seconds without progress.
 
+To deliver local files or folders directly to any connected SSH or cloud host
+(Linux and macOS clients) without switching panes, drag them over the **Spaces**
+sidebar (or the collapsed sidebar rail). `Local` is hidden while dragging and
+each remote host expands into a drop card with up to three of its open worktrees
+nested inside. Dropping onto a host card delivers to `~/sheprd-inbox/`; dropping
+onto a worktree pill delivers into that checkout's directory (and expands the
+rail when dropped from collapsed mode so inline controls remain visible). Files
+stream atomically via sibling `.sheprd-part.*` staging (dotfiles such as `.env`
+use mode `0600`), folders stream as compressed `tar` archives, and existing names
+are never overwritten (`name (2).ext` is picked instead). Progress sweeps inline
+across the target host or worktree row and survives switching hosts; click **Copy
+path** once finished, **Cancel** while running, or **Retry** if the transfer
+fails (retrying only the remaining undelivered items).
+
 ## Worktree Scripts
 
 Herdr 2 workspaces kept by the app can create, open, list and delete linked
@@ -4017,6 +4031,26 @@ url = "http://127.0.0.1:8000/?tkn=..."
 A config with a `url` but no `mode`, as written before there was a choice,
 keeps using its address. Keep the port fixed: VS Code keeps its settings in
 the page's storage, which belongs to one address.
+
+To keep the token out of the file, as when the file is kept in version
+control, give the address without it and name a file holding it:
+
+```toml
+[code]
+url = "http://127.0.0.1:8000/"
+token_file = "~/.vscode/cli/serve-web-token"
+```
+
+`code serve-web` keeps its token in that file unless given one. The app reads
+it at load, trimmed, and adds it to the address as `?tkn=`; **Settings >
+Code** names the token file, and **Test connection** uses it for
+that address only: an address on another host, port, or scheme, or one typed
+with its own `?tkn=`, is tested without it.
+A `?tkn=` already in `url` that differs is replaced, with a warning. A file
+that is missing, unreadable, or holds no token (characters other than
+`A-Z a-z 0-9 - _`, or over 4 KiB) leaves the address as written and warns,
+naming the file. `mode = "start"` ignores `token_file`, with a warning, since
+the app makes that server's token.
 
 - **Test connection** on that page asks the server whether it answers. A
   server that does shows its build's commit; one that does not says why: the

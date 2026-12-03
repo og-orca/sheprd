@@ -19,6 +19,7 @@ mod boxd;
 pub(crate) mod chat;
 mod cjk_fonts;
 mod cloud;
+mod code;
 mod coder;
 mod container;
 pub(crate) mod corners;
@@ -386,6 +387,12 @@ pub struct CodeConfig {
     /// The user accepted VS Code's server license in the app. Until then
     /// the app starts nothing, since it would accept it for them.
     pub(crate) license_accepted: bool,
+    /// A file holding `url`'s connection token, such as the
+    /// `~/.vscode/cli/serve-web-token` that `code serve-web` keeps, so the
+    /// token stays out of this file. Read at load.
+    pub(crate) token_file: Option<PathBuf>,
+    #[serde(skip)]
+    pub(crate) file_token: code::FileToken,
 }
 
 /// Where VS Code tabs' server comes from.
@@ -619,7 +626,7 @@ impl Config {
         let (text, source) = Self::overrides_text(path)?;
         Self::parse_layers([DEFAULT_CONFIG, &text], &daemon_settings(daemon))
             .map_err(|error| error.at_path(&source))
-            .map(|config| config.with_desktop_theme(&text))
+            .map(|config| config.with_desktop_theme(&text).with_code_token())
     }
 
     /// `daemon` is the herdr config whose settings this GUI also honors. It is
@@ -634,7 +641,12 @@ impl Config {
         Self::parse_over(&text, &base).map_err(|error| error.at_path(&local))?;
         Self::parse_layers([DEFAULT_CONFIG, &text], &base)
             .map_err(|error| error.at_path(&local))
-            .map(|config| config.with_desktop_theme(&text))
+            .map(|config| config.with_desktop_theme(&text).with_code_token())
+    }
+
+    fn with_code_token(mut self) -> Self {
+        self.code.read_token_file(home().ok().as_deref());
+        self
     }
 
     /// Without a home directory there is no desktop theme to find, and the

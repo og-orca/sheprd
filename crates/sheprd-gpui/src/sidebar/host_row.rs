@@ -153,7 +153,15 @@ impl SheprdWindow {
             .then(|| crate::endpoint::origin::Origin::of(&endpoint.connection.target));
         let icon_size = (font.size * 0.9).round();
         let icon_room = origin.map_or(0., |_| icon_size + host_gap);
-        let label_width = (label_width - icon_room).max(0.);
+        let drop_key = super::DropRowKey::Host(endpoint_id.clone());
+        let drop_bg = (!pinned).then(|| self.inline_drop_bg(&drop_key)).flatten();
+        let drop_controls = (!pinned)
+            .then(|| self.inline_drop_controls(&drop_key, cx))
+            .flatten();
+        let drop_room = drop_controls
+            .as_ref()
+            .map_or(0., |(width, _)| width + host_gap);
+        let label_width = (label_width - icon_room - drop_room).max(0.);
         div()
             .id(SharedString::from(format!("{prefix}host-{endpoint_id}")))
             .debug_selector(|| format!("{prefix}host-{endpoint_id}"))
@@ -241,6 +249,7 @@ impl SheprdWindow {
                     this.menu.opening_right_click = this.menu.page == Some(crate::menu::Page::Host);
                 }),
             )
+            .children(drop_bg)
             .child(
                 div()
                     .row()
@@ -330,6 +339,7 @@ impl SheprdWindow {
                         },
                     )
                     .when_some(update, |row, (_, pill)| row.child(pill))
+                    .when_some(drop_controls, |row, (_, controls)| row.child(controls))
                     .when(muted, |row| {
                         row.child(
                             crate::icons::muted(theme, muted_size)

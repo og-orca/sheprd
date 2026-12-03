@@ -166,6 +166,7 @@ impl Render for SheprdWindow {
         self.cell_width = self.painter.borrow_mut().cell_width(&font, window, cx);
         // Registers the window for surface-only redraws; see `redraw_terminal`.
         self.surface_signal.read(cx);
+        self.sync_sidebar_file_drag(window, cx);
         let sidebar = self
             .sidebar_column_width(f32::from(window.viewport_size().width))
             .filter(|_| !self.hosted)

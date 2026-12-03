@@ -336,7 +336,6 @@ private struct ChatDocument: View {
     var body: some View {
         let snapshot = store.rowCache.snapshot(entries: transcript.entries, shownTurns: shownTurns, filter: filter)
         let turns = snapshot.turns
-        let promptCount = snapshot.promptCount
         let latestTurnId = snapshot.latestTurnId
         let rows = snapshot.rows
         let tools: [Tool] = (turns.last ?? []).compactMap { entry in
@@ -367,32 +366,8 @@ private struct ChatDocument: View {
                     ForEach(rows) { row in
                         rowView(row, allTurns: turns)
                     }
-                    if !transcript.queued.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Queued").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                            ForEach(transcript.queued, id: \.id) { queued in
-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Image(systemName: queued.steered ? "arrow.turn.down.right" : queued.held ? "pause.circle" : "clock").foregroundStyle(.secondary)
-                                        .accessibilityLabel(queued.steered ? "Steering" : queued.held ? "Held" : "Queued")
-                                    Text(queued.text).font(.subheadline).lineLimit(3)
-                                    if !queued.attachments.isEmpty {
-                                        Label("\(queued.attachments.count)", systemImage: "photo").font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    // A steered prompt is already with the agent.
-                                    if !queued.steered {
-                                        Button { sendNow(queued) } label: { Image(systemName: "arrow.up.circle.fill").foregroundStyle(.tint) }
-                                            .buttonStyle(.plain)
-                                            .accessibilityLabel("Send now")
-                                        Button { unqueue(queued) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                                            .buttonStyle(.plain)
-                                            .accessibilityLabel("Remove from the queue")
-                                    }
-                                }
-                                .padding(10)
-                                .background(.fill.quinary, in: .rect(cornerRadius: 12))
-                            }
-                        }
+                    ForEach(transcript.queued, id: \.id) { queued in
+                        QueuedRow(queued: queued, sendNow: { sendNow(queued) }, remove: { unqueue(queued) })
                     }
                     ForEach(store.outgoing) { outgoing in
                         OutgoingRow(outgoing: outgoing, computer: computerName, agent: transcript.agent)
@@ -503,14 +478,7 @@ private struct ChatDocument: View {
                     title: LockState.shared.hidesNames ? "Sheprd" : name,
                     subtitle: subtitle,
                     canOpenSession: canOpenSession,
-                    promptsOnly: filter.promptsOnly,
-                    promptCount: promptCount,
-                    openSession: openSession,
-                    clearFilter: {
-                        withAnimation(.snappy(duration: 0.34)) {
-                            filter.clear()
-                        }
-                    }
+                    openSession: openSession
                 )
                 if !filter.promptsOnly, let prompt, promptAbove, let latestId = latestTurnId {
                     PinnedPrompt(text: String(InlineMarkdown.plainSized(prompt).characters)) {
@@ -667,16 +635,13 @@ private struct ActiveToolbarGlass: ViewModifier {
 }
 
 /// Full-width Liquid Glass ribbon directly under the navigation bar: gives the
-/// chat title and model line room to breathe, and merges the active prompts
-/// filter chip inline so filtering adds no third bar.
+/// chat title and model line room to breathe. The prompts filter shows only
+/// as the selected toolbar button, so filtering adds nothing here.
 private struct ChatTitleRibbon: View {
     let title: String
     let subtitle: String
     let canOpenSession: Bool
-    let promptsOnly: Bool
-    let promptCount: Int
     let openSession: () -> Void
-    let clearFilter: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -697,23 +662,6 @@ private struct ChatTitleRibbon: View {
             .accessibilityIdentifier("chat-session-title")
             .disabled(!canOpenSession)
             .accessibilityHint(canOpenSession ? "Shows the session's settings" : "")
-
-            if promptsOnly {
-                Button(action: clearFilter) {
-                    HStack(spacing: 4) {
-                        Text("\(promptCount) prompt\(promptCount == 1 ? "" : "s")")
-                        Image(systemName: "xmark").font(.caption2.weight(.bold))
-                    }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(.tint, in: .capsule)
-                }
-                .buttonStyle(.plain)
-                .transition(.scale(scale: 0.85).combined(with: .opacity))
-                .accessibilityLabel("Showing \(promptCount) prompt\(promptCount == 1 ? "" : "s"). Show all messages")
-            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)

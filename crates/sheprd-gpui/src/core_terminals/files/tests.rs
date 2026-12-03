@@ -118,3 +118,35 @@ fn only_hosts_files_can_reach_from_here_take_uploads() {
     }));
     assert!(!can_upload(&ConnectTarget::Local));
 }
+
+#[test]
+fn direct_delivery_rejects_wsl_and_local_targets() {
+    let ssh = ConnectTarget::Ssh {
+        target: "host".into(),
+        session: String::new(),
+    };
+    let wsl = ConnectTarget::Wsl {
+        distro: "Ubuntu".into(),
+        session: String::new(),
+    };
+    assert_eq!(
+        can_deliver(&ssh),
+        cfg!(any(target_os = "linux", target_os = "macos"))
+    );
+    assert!(!can_deliver(&wsl));
+    assert!(!can_deliver(&ConnectTarget::Local));
+
+    let err = deliver(
+        &wsl,
+        &[PathBuf::from("/tmp/example.txt")],
+        &sheprd_client::DeliveryDestination::Inbox,
+        &AtomicBool::new(false),
+        |_, _| {},
+    )
+    .expect_err("WSL delivery must report unsupported instead of faking a copy");
+    assert!(err.delivered.is_empty());
+    assert!(matches!(
+        *err.error,
+        crate::Error::Client(sheprd_client::Error::UploadUnsupported)
+    ));
+}

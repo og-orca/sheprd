@@ -268,6 +268,7 @@ impl SettingsWindow {
                 {
                     self.dropdown = None;
                 }
+                let code_before = std::mem::take(&mut self.config.code);
                 self.config = loaded.config;
                 if let Some(mode) = self.layout_intent {
                     self.config.layout.mode = mode;
@@ -281,6 +282,7 @@ impl SettingsWindow {
                 self.shared = loaded.shared;
                 self.error = loaded.error;
                 self.sync_code_field(cx);
+                self.forget_code_test_unless(&code_before);
                 self.sync_px0_field(cx);
                 self.sync_chat_env_field(cx);
                 // The saved volume reaches the shared sound worker now, not when

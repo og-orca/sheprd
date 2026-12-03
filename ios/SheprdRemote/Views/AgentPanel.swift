@@ -149,9 +149,11 @@ struct AgentPanel: View {
     }
 }
 
-/// The panel's sections, in the desktop rail's order.
+/// The panel's sections, in the order it shows them: pull requests first,
+/// where a long list of changed files cannot push them out of sight, then
+/// the desktop rail's order.
 enum PanelSection: CaseIterable, Identifiable, Hashable {
-    case subagents, shells, monitors, plan, changed, pullRequests
+    case pullRequests, subagents, shells, monitors, plan, changed
 
     var id: Self { self }
 

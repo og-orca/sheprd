@@ -72,7 +72,9 @@ impl Config {
         let base = daemon_settings(daemon);
         let (text, source) = Self::overrides_text(path)?;
         Self::parse_over(&text, &base).map_err(|error| error.at_path(&source))?;
-        Self::parse_layers([DEFAULT_CONFIG, &text], &base).map_err(|error| error.at_path(&source))
+        Self::parse_layers([DEFAULT_CONFIG, &text], &base)
+            .map_err(|error| error.at_path(&source))
+            .map(Self::with_code_token)
     }
 
     /// Sets `key` in the local overrides file, keeping everything else in it.

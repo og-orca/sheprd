@@ -2,6 +2,11 @@
  "data": {
   "repository": {
    "nameWithOwner": "acme/app",
+   "viewerPermission": "WRITE",
+   "viewerDefaultMergeMethod": "SQUASH",
+   "mergeCommitAllowed": true,
+   "squashMergeAllowed": true,
+   "rebaseMergeAllowed": false,
    "pullRequest": {
     "id": "PR_kwDOtest42",
     "number": 42,
@@ -50,6 +55,10 @@
     "baseRefName": "main",
     "headRefName": "feature",
     "headRepositoryOwner": { "login": "ana-fork" },
+    "headRefOid": "0123456789abcdef0123456789abcdef01234567",
+    "mergeable": "MERGEABLE",
+    "mergeStateStatus": "CLEAN",
+    "isInMergeQueue": false,
     "author": {
      "login": "ana"
     },

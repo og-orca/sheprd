@@ -324,3 +324,24 @@ fn quitting_saves_an_address_waiting_for_another_save(cx: &mut TestAppContext) {
 /// Only builds that show pages offer to start it.
 #[cfg(any(target_os = "macos", windows))]
 mod start;
+
+/// A reload that changes the address pages use, as a new token file does
+/// while the field's text stays the same, forgets the last test; one that
+/// changes nothing there keeps it.
+#[gpui::test]
+fn a_new_address_for_pages_forgets_the_last_test(cx: &mut TestAppContext) {
+    let (view, cx, _) = page(cx);
+    view.update(cx, |view, _| {
+        view.config.code.url = Some(WebUrl::try_from("http://127.0.0.1:8000/?tkn=a").unwrap());
+        view.code.test = Test::Failed("refused".into());
+        let before = view.config.code.clone();
+        view.forget_code_test_unless(&before);
+        assert_eq!(view.code.test, Test::Failed("refused".into()));
+
+        let generation = view.code.generation;
+        view.config.code.url = Some(WebUrl::try_from("http://127.0.0.1:8000/?tkn=b").unwrap());
+        view.forget_code_test_unless(&before);
+        assert_eq!(view.code.test, Test::Idle);
+        assert_eq!(view.code.generation, generation + 1);
+    });
+}

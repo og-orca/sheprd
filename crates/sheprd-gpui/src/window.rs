@@ -265,6 +265,8 @@ pub(crate) struct SheprdWindow {
     /// Unknown keys in the GUI config, ignored but reported; follows `config`.
     pub(crate) gui_config_diagnostic: crate::config_diagnostic::ConfigDiagnostic,
     pub(crate) held_keys: crate::terminal::HeldKeys,
+    /// Sidebar host drop zones and inline row upload progress.
+    pub(crate) host_drops: sidebar::HostDrops,
     /// Another app's window holds this view, and draws the sidebar, status bar
     /// and overlays as regions of its own; see `host_regions`.
     pub(crate) hosted: bool,
@@ -750,6 +752,7 @@ impl SheprdWindow {
         self.observe_agent_work(window, cx);
         self.cancel_stale_image();
         self.poll_file_transfer(cx);
+        self.poll_host_drops(cx);
         self.update_workspace_dialog(window, cx);
         self.poll_teleport(window, cx);
         self.poll_carry(window, cx);

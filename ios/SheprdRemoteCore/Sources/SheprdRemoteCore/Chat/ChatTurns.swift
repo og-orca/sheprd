@@ -313,7 +313,6 @@ public struct FileEdits: Hashable, Sendable, Identifiable {
 public final class ChatRowCache {
     public struct Snapshot {
         public let turns: [ArraySlice<Entry>]
-        public let promptCount: Int
         public let hidden: Int
         public let latestTurnId: EntryId?
         public let rows: [ChatTurnRow]
@@ -379,7 +378,6 @@ public final class ChatRowCache {
             return lastSnapshot
         }
         let turns = ChatTurns.split(entries)
-        let promptCount = ChatTurns.promptCount(in: entries)
         let visible = filter.visibleTurns(from: turns, shownTurns: shownTurns)
         let latestTurnId = turns.last?.first?.id
         var seen: Set<EntryId> = []
@@ -436,7 +434,6 @@ public final class ChatRowCache {
         }
         let snapshot = Snapshot(
             turns: turns,
-            promptCount: promptCount,
             hidden: visible.hidden,
             latestTurnId: latestTurnId,
             rows: rows,

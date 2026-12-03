@@ -37,11 +37,13 @@ struct PullRequestDetailQuery: Sendable, Equatable {
     query($owner: String!, $repo: String!, $number: Int!) {
       repository(owner: $owner, name: $repo) {
         nameWithOwner
+        viewerPermission viewerDefaultMergeMethod mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed
         pullRequest(number: $number) {
           id number title url state isDraft reviewDecision body createdAt
           viewerCanReact
           reactionGroups { content viewerHasReacted reactors { totalCount } }
           additions deletions changedFiles baseRefName headRefName headRepositoryOwner { login }
+          headRefOid mergeable mergeStateStatus isInMergeQueue
           author { login }
           reviewRequests(first: \(reviewerLimit)) { nodes { requestedReviewer { \(reviewee) } } }
           latestReviews(first: \(reviewerLimit)) { nodes { state author { login } } }
@@ -83,7 +85,9 @@ enum PullRequestDetailAnswer {
             throw errors.isEmpty ? .notFound : PullRequestAnswer.failure(errors, response: response, now: now)
         }
         guard node.number > 0 else { throw .malformed }
-        return node.detail(repository: PullRequestAnswer.clean(repository.nameWithOwner ?? ""))
+        var detail = node.detail(repository: PullRequestAnswer.clean(repository.nameWithOwner ?? ""))
+        detail.merge = node.merge(in: repository)
+        return detail
     }
 
     struct Answer: Decodable {
@@ -96,6 +100,11 @@ enum PullRequestDetailAnswer {
 
         struct Repository: Decodable {
             var nameWithOwner: String?
+            var viewerPermission: String?
+            var viewerDefaultMergeMethod: String?
+            var mergeCommitAllowed: Bool?
+            var squashMergeAllowed: Bool?
+            var rebaseMergeAllowed: Bool?
             var pullRequest: Node?
         }
     }
@@ -175,6 +184,10 @@ enum PullRequestDetailAnswer {
         var baseRefName: String?
         var headRefName: String?
         var headRepositoryOwner: Login?
+        var headRefOid: String?
+        var mergeable: String?
+        var mergeStateStatus: String?
+        var isInMergeQueue: Bool?
         var author: Login?
         var reviewRequests: Nodes<Request>?
         var latestReviews: Nodes<LatestReview>?
@@ -226,6 +239,27 @@ enum PullRequestDetailAnswer {
                 reviewers: reviewers,
                 timeline: items.compactMap(\.item),
                 earlierItems: earlier
+            )
+        }
+
+        /// What merging it takes, with what `repository` allows and lets
+        /// the reading account do; nil without a usable head commit.
+        func merge(in repository: Answer.Repository) -> PullRequestDetail.Merge? {
+            let oid = headRefOid ?? ""
+            guard PullRequestMergeMutation.validOid(oid) else { return nil }
+            let writers: Set<String> = ["ADMIN", "MAINTAIN", "WRITE"]
+            return PullRequestDetail.Merge(
+                headOid: oid,
+                mergeable: mergeable.flatMap(GitHubPullRequest.Mergeable.init(rawValue:)) ?? .unknown,
+                state: mergeStateStatus.flatMap(GitHubPullRequest.MergeState.init(rawValue:)) ?? .unknown,
+                inMergeQueue: isInMergeQueue ?? false,
+                viewerCanMerge: repository.viewerPermission.map(writers.contains) ?? false,
+                methods: PullRequestDetail.Merge.methods(
+                    merge: repository.mergeCommitAllowed ?? false,
+                    squash: repository.squashMergeAllowed ?? false,
+                    rebase: repository.rebaseMergeAllowed ?? false,
+                    preferred: repository.viewerDefaultMergeMethod.flatMap(PullRequestMergeMethod.init(rawValue:))
+                )
             )
         }
 

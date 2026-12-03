@@ -242,6 +242,7 @@ impl SheprdWindow {
             git_anchor: Default::default(),
             gui_config_diagnostic,
             held_keys: Default::default(),
+            host_drops: sidebar::HostDrops::default(),
             hosted: false,
             hosted_full_header: None,
             hover: None,
